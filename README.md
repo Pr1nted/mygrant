@@ -69,9 +69,10 @@ python3 -I tests/e2e_test.py && python3 -I tests/gdmcl_test.py
 ## Status
 
 Both directions play a real game turn by turn; see `docs/mapping.md`.
+
 ## License
 
-MIT
+MIT, see `LICENSE`. `third_party/od_net` is code from OpenDoctrines, released here under the same terms by its owner.
 
 ## Tests
 
