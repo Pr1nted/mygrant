@@ -3,6 +3,7 @@
 #include "fahr_ffi.h"
 #include "od_codec.h"
 #include "gd5_codec.h"
+#include "transport_platform.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -82,6 +83,67 @@ static std::string jsonStr(const std::string& json, const std::string& key) {
     auto end = json.find('"', pos + 1);
     if (end == std::string::npos) return "";
     return json.substr(pos + 1, end - pos - 1);
+}
+
+
+// A plain-http request to the account service, for joining an OD server that
+// checks tickets (a dedicated server does; a hosted game on a LAN need not).
+// Only http:// is spoken here -- a local or test issuer; a real one is https,
+// which this does not do, and the caller then falls back to the unchecked
+// ticket. Returns the response body, or "" on any failure.
+static std::string httpPlain(const std::string& method, const std::string& url,
+                             const std::string& bearer, const std::string& body) {
+    const std::string scheme = "http://";
+    if (url.compare(0, scheme.size(), scheme) != 0) return "";
+    std::string rest = url.substr(scheme.size());
+    std::string path = "/";
+    auto slash = rest.find('/');
+    if (slash != std::string::npos) { path = rest.substr(slash); rest = rest.substr(0, slash); }
+    std::string host = rest, port = "80";
+    auto colon = rest.find(':');
+    if (colon != std::string::npos) { host = rest.substr(0, colon); port = rest.substr(colon + 1); }
+    addrinfo hints{}, *res = nullptr;
+    hints.ai_family = AF_UNSPEC; hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host.c_str(), port.c_str(), &hints, &res) != 0 || !res) return "";
+    sock_t s = INVALID_SOCK;
+    for (addrinfo* a = res; a; a = a->ai_next) {      // "localhost" is ::1 and 127.0.0.1
+        s = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
+        if (s == INVALID_SOCK) continue;
+        if (connect(s, a->ai_addr, (int)a->ai_addrlen) == 0) break;
+        sock_close(s); s = INVALID_SOCK;
+    }
+    freeaddrinfo(res);
+    if (s == INVALID_SOCK) return "";
+    std::string req = method + " " + path + " HTTP/1.0\r\nHost: " + host + "\r\n";
+    if (!bearer.empty()) req += "Authorization: Bearer " + bearer + "\r\n";
+    if (!body.empty()) req += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
+    req += "\r\n" + body;
+    sock_send(s, req.data(), req.size(), 0);
+    std::string out; char buf[4096];
+    for (;;) { auto n = sock_recv(s, buf, sizeof buf, 0); if (n <= 0) break; out.append(buf, (size_t)n); }
+    sock_close(s);
+    auto sep = out.find("\r\n\r\n");
+    if (out.compare(0, 9, "HTTP/1.0 ") != 0 && out.compare(0, 9, "HTTP/1.1 ") != 0) return "";
+    if (out.compare(9, 1, "2") != 0 || sep == std::string::npos) return "";
+    return out.substr(sep + 4);
+}
+
+// The ticket an OD server that verifies tickets wants: its challenge names the
+// issuer, the session and a nonce; the account service signs a ticket for that
+// session and nonce for the holder of MYGRANT_OD_TOKEN. "" when there is no
+// token, the issuer is not plain http, or the service refuses.
+static std::string mintOdTicket(const std::string& challenge) {
+    const char* tok = std::getenv("MYGRANT_OD_TOKEN");
+    if (!tok || !*tok) return "";
+    std::string issuer = jsonStr(challenge, "issuer"), code = jsonStr(challenge, "session"),
+                nonce = jsonStr(challenge, "nonce");
+    if (issuer.empty() || code.empty() || nonce.empty()) return "";
+    std::string info = httpPlain("GET", issuer + "/session/" + code, tok, "");
+    std::string descriptor = jsonStr(info, "descriptor");
+    if (descriptor.empty()) return "";
+    std::string r = httpPlain("POST", issuer + "/ticket", tok,
+        "{\"descriptor\":\"" + descriptor + "\",\"nonce\":\"" + nonce + "\"}");
+    return jsonStr(r, "ticket");
 }
 
 // Extract an integer value from a JSON object by key.
@@ -2688,8 +2750,9 @@ static int runGdmcl(const BridgeConfig& cfg) {
         }
         std::printf("[GDMCL] Got OD challenge: %s\n", challengeText.c_str());
         std::string playerName = cfg.player_name.empty() ? "[GD5] Bridge" : cfg.player_name;
+        std::string minted = mintOdTicket(challengeText);
         std::string ticket =
-            "{\"ticket\":\"bridge-local\","
+            "{\"ticket\":\"" + (minted.empty() ? std::string("bridge-local") : minted) + "\","
             "\"name\":\"" + playerName + "\","
             "\"protocol\":" + std::to_string(2) + "}";
         wsClientPtr->sendText(ticket);

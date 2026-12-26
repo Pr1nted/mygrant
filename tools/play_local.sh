@@ -51,7 +51,7 @@ done
 sleep 20   # let the world finish loading and the lobby open
 
 MYGRANT_COUNTRY=$GD5_COUNTRY nohup "$ROOT/build/odmcl" gdmcl \
-    --od-host localhost --od-port 27015 > /tmp/bridge_gdmcl.log 2>&1 < /dev/null &
+    --server ws://127.0.0.1:27015 > /tmp/bridge_gdmcl.log 2>&1 < /dev/null &
 echo $! >> "$PIDS"
 i=0
 until grep -qF "Certificate fingerprint" /tmp/bridge_gdmcl.log 2>/dev/null; do

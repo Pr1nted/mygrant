@@ -11,6 +11,7 @@
 | 3 | `tests/e2e_test.py` | odmcl against a fake GD5 host: TLS, join, OD handshake, state to Snapshot/Delta, orders to GD5 commands |
 | 3 | `tests/gdmcl_test.py` | gdmcl against a fake OD host: handshake, Welcome/TurnBegin, turn numbering (GD5 turn = OD turn + 1), draft and submit to OD Orders and Ready |
 | 3 | `tests/reconnect_test.py` | the GD5 host drops the connection; the bridge takes its seat back with the reconnect token |
+| 4 | `tests/live_gdmcl_test.py` | the other direction: OD's headless dedicated server (with OD's stand-in account service), a scripted OD player as Canada, the bridge joining with a real ticket, a scripted GD5 client as the USA ordering a recruit in province 833; the OD server resolves it and the state sent back shows the infantry |
 | 4 | `tests/live_odmcl_test.py` | an OD client plays 4 turns against GD5's own headless realtime host on OD's standard map: research pick shows in GD5's queue, a recruit order puts a unit in the province, no order refused |
 
 ## Tier 4 setup
@@ -34,6 +35,4 @@ tree was missing and the test was skipped.
 
 ## Not covered yet
 
-The gdmcl direction against a real OD host (armies and ships moving, multi-turn
-research) is verified by hand only; the OD headless server can host it but no
-automated test drives it yet.
+Research from the GD5 side is not read back in the gdmcl test (OD's server keeps it in its own state), and army or ship movement over several turns is checked by hand only. The bridge mints tickets only against an http issuer (a local or test one); a real, https account service is not spoken yet, so joining a ticket-checking public server needs that added first.

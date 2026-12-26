@@ -10,7 +10,8 @@
 #                      a dropped GD5 connection, and the drift check (every order kind
 #                      either game can send is classified; needs GD5_DIR/OD_DIR to
 #                      look at the games, says so when it cannot)
-# tier 4  live         an OD client plays turns against a real GD5 host
+# tier 4  live         an OD client plays turns against a real GD5 host, and a GD5 client
+#                      against a real OD dedicated server (needs a built OpenDoctrinesServer)
 
 cd "$(dirname "$0")/.." || exit 1
 LIVE=0
@@ -34,7 +35,10 @@ step "tier 3: drift"           python3 -I tests/drift_test.py
 step "tier 3: e2e (odmcl)"     python3 -I tests/e2e_test.py
 step "tier 3: gdmcl"           python3 -I tests/gdmcl_test.py
 step "tier 3: reconnect"       python3 -I tests/reconnect_test.py
-[ $LIVE = 1 ] && step "tier 4: live odmcl" python3 -I tests/live_odmcl_test.py
+if [ $LIVE = 1 ]; then
+    step "tier 4: live odmcl" python3 -I tests/live_odmcl_test.py
+    step "tier 4: live gdmcl" python3 -I tests/live_gdmcl_test.py
+fi
 
 if [ -n "$FAILED" ]; then printf '\nFAILED:%s\n' "$FAILED"; exit 1; fi
 printf '\nall passed\n'

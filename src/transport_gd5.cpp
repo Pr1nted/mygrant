@@ -203,6 +203,7 @@ struct Gd5TlsServer::Impl {
     bool clientConnected = false;
     uint16_t boundPort = 0;
     std::string fp;
+    std::mutex sendMu;   // two threads writing one TLS context interleave records
 };
 
 Gd5TlsServer::Gd5TlsServer() : m_impl(std::make_unique<Impl>()) {
@@ -316,6 +317,7 @@ bool Gd5TlsServer::accept() {
 }
 
 bool Gd5TlsServer::sendFrame(const std::string& json) {
+    std::lock_guard<std::mutex> lk(m_impl->sendMu);
     if (!m_impl->clientConnected) return false;
     uint32_t len = htonl((uint32_t)json.size());
     int ret = mbedtls_ssl_write(&m_impl->ssl, (const uint8_t*)&len, 4);
