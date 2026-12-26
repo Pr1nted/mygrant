@@ -1,0 +1,870 @@
+[
+ {
+  "name": "recruit_and_upgrade",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingRecruitments": [
+    {
+     "provinceId": 5,
+     "count": 2000,
+     "turnsRemaining": 1,
+     "troopType": 0
+    }
+   ],
+   "pendingUpgrades": [
+    {
+     "provinceId": 6,
+     "type": "industry"
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [
+   {
+    "type": "province_queue",
+    "province_id": 5,
+    "queue": "unit_queue",
+    "items": [
+     {
+      "unit_type": "Flintlock Infantry I",
+      "turns_remaining": 2,
+      "refund": {}
+     },
+     {
+      "unit_type": "Flintlock Infantry I",
+      "turns_remaining": 2,
+      "refund": {}
+     }
+    ]
+   },
+   {
+    "type": "province_queue",
+    "province_id": 6,
+    "queue": "building_queue",
+    "items": [
+     {
+      "order_type": "BUILDING",
+      "item_name": "Basic Factory",
+      "turns_remaining": 3,
+      "refund": {}
+     }
+    ]
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "move_all",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingMoveOrders": [
+    {
+     "fromProvince": 5,
+     "toProvince": 6,
+     "pct": 100,
+     "countryId": 5,
+     "troopType": -1
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(5, 0, 0)": {
+     "units": [
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "a",
+       "health": 1.0
+      },
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "b",
+       "health": 1.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 0,
+    "unit_id": "a",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      6
+     ]
+    }
+   },
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 1,
+    "unit_id": "b",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      6
+     ]
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "move_half_two_steps",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingMoveOrders": [
+    {
+     "fromProvince": 5,
+     "toProvince": 7,
+     "pct": 50,
+     "countryId": 5,
+     "troopType": -1
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(5, 0, 0)": {
+     "units": [
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "a",
+       "health": 1.0
+      },
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "b",
+       "health": 1.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 0,
+    "unit_id": "a",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      6,
+      7
+     ]
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "move_without_known_units",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingMoveOrders": [
+    {
+     "fromProvince": 6,
+     "toProvince": 7,
+     "pct": 100,
+     "countryId": 5,
+     "troopType": -1
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [],
+  "notes_contain": [
+   "no units known"
+  ]
+ },
+ {
+  "name": "disband",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingDisbandOrders": [
+    {
+     "provinceId": 5
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(5, 0, 0)": {
+     "units": [
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "a",
+       "health": 1.0
+      },
+      {
+       "type": "Flintlock Infantry I",
+       "owner": "United States of America",
+       "unit_id": "b",
+       "health": 1.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 0,
+    "unit_id": "a",
+    "order": {
+     "type": "DISBAND"
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "destroyer_build",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipBuilds": [
+    {
+     "provinceId": 6,
+     "type": "destroyer"
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [
+   {
+    "type": "province_queue",
+    "province_id": 6,
+    "queue": "unit_queue",
+    "items": [
+     {
+      "unit_type": "Destroyer I",
+      "turns_remaining": 8,
+      "refund": {}
+     }
+    ]
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "declare_war",
+  "direction": "od_to_gd5",
+  "input": {
+   "diplomacy": [
+    {
+     "action": "declare_war",
+     "target": "MEX"
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [
+   {
+    "type": "country_diplomacy",
+    "pending": {
+     "Mexico": {
+      "action": "WAR_DECLARATION",
+      "turns": 0
+     }
+    },
+    "responses": {},
+    "draft_lists": {}
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "claim",
+  "direction": "od_to_gd5",
+  "input": {
+   "claims": {
+    "add": [
+     9
+    ],
+    "drop": []
+   }
+  },
+  "mirror": null,
+  "expect": [
+   {
+    "type": "claim_draft",
+    "province_ids": [
+     9
+    ],
+    "revoke_ids": [],
+    "returns": []
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "research_without_gd5_tech",
+  "direction": "od_to_gd5",
+  "input": {
+   "research": [
+    {
+     "node": "fort4",
+     "share": 50,
+     "auto": false
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [],
+  "notes_contain": [
+   "fort4",
+   "no GD5 tech"
+  ]
+ },
+ {
+  "name": "embark_is_told",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingEmbarkations": [
+    {
+     "provinceId": 5
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [],
+  "notes_contain": [
+   "Embark and disembark have no GD5 form"
+  ]
+ },
+ {
+  "name": "specialization_is_told",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingSpecializations": [
+    {
+     "provinceId": 5,
+     "resource": "oil"
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [],
+  "notes_contain": [
+   "Specializations have no GD5 form"
+  ]
+ },
+ {
+  "name": "unknown_diplomacy_is_told",
+  "direction": "od_to_gd5",
+  "input": {
+   "diplomacy": [
+    {
+     "action": "offer_vassal",
+     "target": "MEX"
+    }
+   ]
+  },
+  "mirror": null,
+  "expect": [],
+  "notes_contain": [
+   "offer_vassal",
+   "no GD5 form"
+  ]
+ },
+ {
+  "name": "empty_orders",
+  "direction": "od_to_gd5",
+  "input": {},
+  "mirror": null,
+  "expect": [],
+  "notes_contain": []
+ },
+ {
+  "name": "unit_queue_is_recruitment",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "province_queue",
+    "province_id": 5,
+    "queue": "unit_queue",
+    "items": [
+     {
+      "unit_type": "Flintlock Infantry I",
+      "turns_remaining": 2
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "pendingRecruitments": [
+    {
+     "provinceId": 5,
+     "count": 1000,
+     "turnsRemaining": 1,
+     "troopType": 0
+    }
+   ]
+  },
+  "notes_contain": []
+ },
+ {
+  "name": "factory_is_industry_upgrade",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "province_queue",
+    "province_id": 6,
+    "queue": "building_queue",
+    "items": [
+     {
+      "order_type": "BUILDING",
+      "item_name": "Basic Factory",
+      "turns_remaining": 3
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "pendingUpgrades": [
+    {
+     "provinceId": 6,
+     "type": "industry"
+    }
+   ]
+  },
+  "notes_contain": []
+ },
+ {
+  "name": "research_queue",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "research_queue",
+    "tech_names": [
+     "factory"
+    ]
+   }
+  ],
+  "expect": {
+   "research": [
+    {
+     "node": "ind1",
+     "share": 50,
+     "auto": true
+    }
+   ]
+  },
+  "notes_contain": []
+ },
+ {
+  "name": "war_declaration",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "country_diplomacy",
+    "pending": {
+     "Mexico": {
+      "action": "WAR_DECLARATION",
+      "turns": 0
+     }
+    },
+    "responses": {},
+    "draft_lists": {}
+   }
+  ],
+  "expect": {
+   "diplomacy": [
+    {
+     "action": "declare_war",
+     "target": "MEX"
+    }
+   ]
+  },
+  "notes_contain": []
+ },
+ {
+  "name": "diplomacy_in_flight_is_not_resent",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "country_diplomacy",
+    "pending": {
+     "Mexico": {
+      "action": "WAR_DECLARATION",
+      "turns": 2
+     }
+    },
+    "responses": {},
+    "draft_lists": {}
+   }
+  ],
+  "expect": {},
+  "notes_contain": []
+ },
+ {
+  "name": "claim",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "claim_draft",
+    "province_ids": [
+     9
+    ],
+    "revoke_ids": [],
+    "returns": []
+   }
+  ],
+  "expect": {
+   "claims": {
+    "add": [
+     9
+    ],
+    "drop": []
+   }
+  },
+  "notes_contain": []
+ },
+ {
+  "name": "volunteers_are_told",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "volunteer_draft",
+    "target": "Mexico",
+    "units": []
+   }
+  ],
+  "expect": {},
+  "notes_contain": [
+   "no equivalent of volunteer divisions"
+  ]
+ },
+ {
+  "name": "puppet_order_is_told",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "puppet_draft",
+    "puppet_order": [
+     "Mexico"
+    ],
+    "siphons": {},
+    "release_subjects": [],
+    "appearances": {}
+   }
+  ],
+  "expect": {},
+  "notes_contain": [
+   "no equivalent of puppet orders"
+  ]
+ },
+ {
+  "name": "empty_draft",
+  "direction": "gd5_to_od",
+  "input": [],
+  "expect": {},
+  "notes_contain": []
+ },
+ {
+  "name": "ship_move",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipMoveOrders": [
+    {
+     "shipIndex": 0,
+     "destLon": 135.0,
+     "destLat": -60.0
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 8,
+    "unit_index": 0,
+    "unit_id": "od-ship-0",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      12
+     ]
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "ship_bombard",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipBombardOrders": [
+    {
+     "shipIndex": 0,
+     "targetProvince": 7
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 8,
+    "unit_index": 0,
+    "unit_id": "od-ship-0",
+    "order": {
+     "type": "BOMBARD",
+     "target_id": 7
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "ship_scrap",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingScrapShips": [
+    {
+     "shipIndex": 0
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 8,
+    "unit_index": 0,
+    "unit_id": "od-ship-0",
+    "order": {
+     "type": "DISBAND"
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "ship_engage_becomes_a_move",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipEngageOrders": [
+    {
+     "shipIndex": 0,
+     "targetIndex": 1
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 8,
+    "unit_index": 0,
+    "unit_id": "od-ship-0",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      4
+     ]
+    }
+   }
+  ],
+  "notes_contain": [
+   "sent to GD5 as a move"
+  ]
+ },
+ {
+  "name": "ship_engage_unknown_target_is_told",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipEngageOrders": [
+    {
+     "shipIndex": 0,
+     "targetIndex": 9
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [],
+  "notes_contain": [
+   "Engage skipped"
+  ]
+ },
+ {
+  "name": "artillery_bombards",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingArtilleryOrders": [
+    {
+     "fromProvince": 5,
+     "targetProvince": 6,
+     "ammoType": 2
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(5, 0, 0)": {
+     "units": [
+      {
+       "type": "Cannon I",
+       "owner": "United States of America",
+       "unit_id": "c"
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 0,
+    "unit_id": "c",
+    "order": {
+     "type": "BOMBARD",
+     "target_id": 6
+    }
+   }
+  ],
+  "notes_contain": []
+ },
+ {
+  "name": "disembark_is_told",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipDisembarks": [
+    {
+     "shipIndex": 0
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [],
+  "notes_contain": [
+   "Embark and disembark have no GD5 form"
+  ]
+ },
+ {
+  "name": "unit_order_move",
+  "direction": "gd5_to_od",
+  "input": [
+   {
+    "type": "unit_order",
+    "province_id": 5,
+    "unit_index": 0,
+    "order": {
+     "type": "MOVE",
+     "path": [
+      5,
+      6
+     ]
+    }
+   }
+  ],
+  "expect": {
+   "pendingMoveOrders": [
+    {
+     "fromProvince": 5,
+     "toProvince": 6,
+     "pct": 100,
+     "countryId": 0,
+     "troopType": -1
+    }
+   ]
+  },
+  "notes_contain": []
+ }
+]

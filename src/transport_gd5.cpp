@@ -2,6 +2,7 @@
 #include "transport_platform.h"
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 // mbedTLS headers
 #include <mbedtls/ssl.h>
@@ -52,6 +53,7 @@ struct Gd5TlsClient::Impl {
     mbedtls_ctr_drbg_context ctr_drbg;
     bool open = false;
     std::string err;
+    std::mutex mu;     // sends and close/connect; the reading thread does not take it
 };
 
 Gd5TlsClient::Gd5TlsClient() : m_impl(std::make_unique<Impl>()) {
@@ -66,6 +68,7 @@ Gd5TlsClient::~Gd5TlsClient() { close(); }
 
 bool Gd5TlsClient::connect(const std::string& host, uint16_t port,
                             const std::string& expectedFingerprint) {
+    std::lock_guard<std::mutex> lk(m_impl->mu);
     int ret;
     const char* pers = "mygrant_gd5_client";
     ret = mbedtls_ctr_drbg_seed(&m_impl->ctr_drbg, mbedtls_entropy_func,
@@ -125,6 +128,7 @@ bool Gd5TlsClient::connect(const std::string& host, uint16_t port,
 }
 
 bool Gd5TlsClient::sendFrame(const std::string& json) {
+    std::lock_guard<std::mutex> lk(m_impl->mu);
     if (!m_impl->open) return false;
     uint32_t len = htonl((uint32_t)json.size());
     int ret = mbedtls_ssl_write(&m_impl->ssl, (const uint8_t*)&len, 4);
@@ -164,6 +168,7 @@ std::string Gd5TlsClient::recvFrame() {
 }
 
 void Gd5TlsClient::close() {
+    std::lock_guard<std::mutex> lk(m_impl->mu);
     if (m_impl->open) {
         mbedtls_ssl_close_notify(&m_impl->ssl);
         m_impl->open = false;
@@ -173,6 +178,12 @@ void Gd5TlsClient::close() {
     mbedtls_ssl_config_free(&m_impl->conf);
     mbedtls_ctr_drbg_free(&m_impl->ctr_drbg);
     mbedtls_entropy_free(&m_impl->entropy);
+    // Leave the object as new: a client whose connection dropped connects again.
+    mbedtls_net_init(&m_impl->server_fd);
+    mbedtls_ssl_init(&m_impl->ssl);
+    mbedtls_ssl_config_init(&m_impl->conf);
+    mbedtls_entropy_init(&m_impl->entropy);
+    mbedtls_ctr_drbg_init(&m_impl->ctr_drbg);
 }
 
 bool Gd5TlsClient::isOpen() const { return m_impl->open; }

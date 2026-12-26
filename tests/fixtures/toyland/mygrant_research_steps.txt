@@ -1,0 +1,133 @@
+industry 1 waltham_system 1 basic_factory:1
+industry 1 mechanical_reaper 1 waltham_system:1
+industry 1 metal_shaper 1 mechanical_reaper:1
+industry 1 steam_hammer 1 metal_shaper:1
+industry 1 bessemer_process 1 steam_hammer:1
+industry 1 electricity 1 bessemer_process:1
+industry 1 lightbulb 1 electricity:1
+industry 1 industrial_air_compressor 1 lightbulb:1
+industry 1 diesel_engine 1 industrial_air_compressor:1
+industry 1 factory 1 diesel_engine:1
+industry 1 assembly_line 1 factory:1
+industry 2 factory 2 diesel_engine:1
+industry 2 conveyor_belt 1 factory:2
+industry 3 factory 3 diesel_engine:1
+industry 3 continuous_assembly_line 1 factory:3
+industry 4 factory 4 diesel_engine:1
+industry 4 machine_tools 1 factory:4
+industry 5 factory 5 diesel_engine:1
+industry 5 just_in_time_manufacturing 1 factory:5
+industry 7 factory 6 diesel_engine:1
+industry 7 industrial_robot 1 factory:6
+industry 8 factory 7 diesel_engine:1
+industry 8 stanford_arm 1 factory:7
+industry 9 factory 8 diesel_engine:1
+industry 9 asea_irb_6 1 factory:8
+industry 10 factory 9 diesel_engine:1
+industry 10 computer_numerical_control 1 factory:9
+industry 11 factory 10 diesel_engine:1
+industry 11 3d_printing 1 factory:10
+resources 1 resource_refining 26
+resources 2 bergius_process 1
+resources 2 fuel_refining 45 bergius_process:1
+resources 2 resource_refining 51
+recruit 1 infantry_type 7
+recruit 1 cavalry 7
+recruit 1 militia 7
+recruit 1 recruitment_buildings 3 basic_recruitment:1
+recruit 1 general_recruitment 3 recruitment_buildings:=
+recruit 2 infantry_type 14
+recruit 2 cavalry 15
+recruit 2 militia 14
+recruit 2 recruitment_buildings 7 basic_recruitment:1
+recruit 2 general_recruitment 6 recruitment_buildings:=
+recruit 3 infantry_type 21
+recruit 3 cavalry 23
+recruit 3 militia 21
+recruit 3 recruitment_buildings 10 basic_recruitment:1
+recruit 3 general_recruitment 10 recruitment_buildings:=
+recruit 4 infantry_type 30
+recruit 4 cavalry 31
+recruit 4 militia 29
+recruit 4 recruitment_buildings 13 basic_recruitment:1
+recruit 4 general_recruitment 13 recruitment_buildings:=
+recruit 5 infantry_type 41
+recruit 5 cavalry 36
+recruit 5 militia 37
+recruit 5 recruitment_buildings 17 basic_recruitment:1
+recruit 5 general_recruitment 16 recruitment_buildings:=
+recruit 6 infantry_type 53
+recruit 6 militia 46
+recruit 6 recruitment_buildings 20 basic_recruitment:1
+recruit 6 general_recruitment 20 recruitment_buildings:=
+artillery 1 artillery 7
+artillery 2 artillery 14
+artillery 3 artillery 21
+artillery 4 artillery 27
+artillery 5 artillery 34
+artillery 5 v1_flying_bomb 1
+artillery 5 v2_rocket 1 v1_flying_bomb:1
+artillery 6 artillery 41
+artillery 6 electromagnetic_launcher 1
+navy 1 carrack 3
+navy 2 carrack 5
+navy 3 carrack 6
+navy 3 ironclad 1 carrack:6
+navy 4 ironclad 5 carrack:6
+navy 4 pre-dreadnought 1 ironclad:5
+navy 5 pre-dreadnought 5 ironclad:5
+navy 5 dreadnought 1 pre-dreadnought:5
+navy 5 destroyer 1 pre-dreadnought:5
+navy 5 submarine 1 pre-dreadnought:5
+navy 6 dreadnought 5 pre-dreadnought:5
+navy 6 battleship 1 dreadnought:5
+navy 6 destroyer 6 pre-dreadnought:5
+navy 6 aircraft_carrier 1 dreadnought:5
+navy 6 submarine 6 pre-dreadnought:5
+navy 7 battleship 6 dreadnought:5
+navy 7 destroyer 11 pre-dreadnought:5
+navy 7 aircraft_carrier 5 dreadnought:5
+navy 7 submarine 11 pre-dreadnought:5
+navy 8 destroyer 16 pre-dreadnought:5
+navy 8 aircraft_carrier 9 dreadnought:5
+navy 8 submarine 16 pre-dreadnought:5
+navy 9 destroyer 21 pre-dreadnought:5
+navy 9 aircraft_carrier 13 dreadnought:5
+navy 9 submarine 21 pre-dreadnought:5
+navy 10 destroyer 26 pre-dreadnought:5
+navy 10 aircraft_carrier 17 dreadnought:5
+navy 10 submarine 26 pre-dreadnought:5
+army 4 civilian_car 1
+army 4 ww1_armored_car 1 civilian_car:1
+army 4 ww1_tank 1 ww1_armored_car:1
+army 4 heavier_than_air_flight 1
+army 4 biplane 2 heavier_than_air_flight:1
+army 4 zeppelin 1
+army 5 trucks 1
+army 5 armored_personnel_carriers 1 trucks:1
+army 5 armored_car 7 ww1_armored_car:1
+army 5 light_tank 7 ww1_tank:1
+army 5 medium_tank 4 light_tank:1
+army 5 heavy_tank 4 medium_tank:1
+army 5 biplane 5 heavier_than_air_flight:1
+army 5 biplane_bomber 5 biplane:1
+army 5 piston_fighter 4 biplane:5
+army 5 piston_bomber 3 biplane_bomber:3
+army 5 monoplane_transport 3 biplane_bomber:3
+army 6 infantry_fighting_vehicle 1 armored_personnel_carriers:1
+army 6 armored_car 14 ww1_armored_car:1
+army 6 light_tank 14 ww1_tank:1
+army 6 super_heavy_tank 5 heavy_tank:4
+army 6 main_battle_tank 6
+army 6 piston_fighter 5 biplane:5
+army 6 piston_bomber 5 biplane_bomber:3
+army 6 jet_engine 1
+army 6 jet_fighter 6 piston_fighter:5 jet_engine:1
+army 6 jet_bomber 4 piston_bomber:5 jet_fighter:1
+army 6 jet_transport 4 piston_bomber:5
+army 7 armored_car 22 ww1_armored_car:1
+army 7 light_tank 21 ww1_tank:1
+army 7 main_battle_tank 12
+army 7 jet_fighter 13 piston_fighter:5 jet_engine:1
+army 7 jet_bomber 10 piston_bomber:5 jet_fighter:1
+army 7 jet_transport 10 piston_bomber:5

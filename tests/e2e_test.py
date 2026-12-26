@@ -178,7 +178,7 @@ def decode_od_frame(data):
     if len(data) < 6:
         return None, None
     msg_type, total_len = struct.unpack("<HI", data[:6])
-    payload = data[6:total_len]
+    payload = data[6:6 + total_len]
     return msg_type, payload
 
 

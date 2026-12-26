@@ -474,9 +474,18 @@ static std::vector<int> walkPath(int a, int b, bool naval) {
     return {};
 }
 
+// Where the converter's side tables live (province keys, nation names, ships, ...).
+// MYGRANT_TABLE_DIR overrides the default, which is the temp directory the tools write to.
+static std::string tablePath(const std::string& name) {
+    const char* d = std::getenv("MYGRANT_TABLE_DIR");
+    std::string dir = d && *d ? d : "/tmp";
+    if (!dir.empty() && dir.back() != '/') dir += '/';
+    return dir + name;
+}
+
 static void loadGeo() {
     {   // neighbours
-        std::ifstream nf("/tmp/mygrant_neighbors.txt");
+        std::ifstream nf(tablePath("mygrant_neighbors.txt"));
         std::string line;
         while (std::getline(nf, line)) {
             std::istringstream ss(line);
@@ -487,15 +496,15 @@ static void loadGeo() {
             while (ss >> n) e.second.push_back(n);
         }
     }
-    std::ifstream g("/tmp/mygrant_sea_grid.txt");
+    std::ifstream g(tablePath("mygrant_sea_grid.txt"));
     if (g && (g >> g_geoW >> g_geoH >> g_geoCell)) {
         g_geoGrid.assign((size_t)g_geoW * g_geoH, 0);
         for (auto& v : g_geoGrid) g >> v;
     }
-    std::ifstream c("/tmp/mygrant_prov_center.txt");
+    std::ifstream c(tablePath("mygrant_prov_center.txt"));
     int id; double lon, lat;
     while (c >> id >> lon >> lat) g_geoCenter[id] = {lon, lat};
-    std::ifstream sh("/tmp/mygrant_ships.txt");
+    std::ifstream sh(tablePath("mygrant_ships.txt"));
     int idx, cid, hp; std::string type; double la, lo;
     while (sh >> idx >> type >> cid >> la >> lo >> hp) {
         if ((size_t)idx >= g_ships.size()) g_ships.resize(idx + 1);
@@ -568,7 +577,7 @@ static std::unordered_map<int, std::vector<std::string>> g_queueMine;   // unit_
 // refuses names it does not know. MYGRANT_RECRUIT_UNIT picks a later tier.
 static std::string g_recruitUnit = "Flintlock Infantry I";
 
-static void loadFlat(const char* path, const std::function<void(const std::string&, const std::string&)>& put) {
+static void loadFlat(const std::string& path, const std::function<void(const std::string&, const std::string&)>& put) {
     std::ifstream f(path);
     std::string raw((std::istreambuf_iterator<char>(f)), {});
     size_t p = 0;
@@ -592,13 +601,13 @@ static void loadFlat(const char* path, const std::function<void(const std::strin
 static void loadOdSideTables() {
     if (!g_isoToName.empty()) return;
     std::unordered_map<std::string, std::string> cidName;
-    loadFlat("/tmp/mygrant_cid_to_name.json", [&](const std::string& k, const std::string& v) {
+    loadFlat(tablePath("mygrant_cid_to_name.json"), [&](const std::string& k, const std::string& v) {
         cidName[k] = v; g_cidToGd5Name[std::atoi(k.c_str())] = v; });
-    loadFlat("/tmp/mygrant_nation_map.json", [&](const std::string& iso, const std::string& cid) {
+    loadFlat(tablePath("mygrant_nation_map.json"), [&](const std::string& iso, const std::string& cid) {
         auto it = cidName.find(cid);
         if (it != cidName.end()) { g_isoToName[iso] = it->second; g_isoToCid[iso] = std::atoi(cid.c_str()); }
     });
-    loadFlat("/tmp/mygrant_id_to_key.json", [&](const std::string& id, const std::string& key) {
+    loadFlat(tablePath("mygrant_id_to_key.json"), [&](const std::string& id, const std::string& key) {
         g_keyToId[key] = std::atoi(id.c_str());
     });
     if (const char* u = std::getenv("MYGRANT_RECRUIT_UNIT")) g_recruitUnit = u;
@@ -651,7 +660,7 @@ static void loadResearchTables() {
     if (done) return;
     done = true;
     {
-        std::ifstream f("/tmp/mygrant_research_steps.txt");
+        std::ifstream f(tablePath("mygrant_research_steps.txt"));
         std::string line;
         while (std::getline(f, line)) {
             std::istringstream in(line);
@@ -666,7 +675,7 @@ static void loadResearchTables() {
         }
     }
     {
-        std::ifstream f("/tmp/mygrant_units.txt");
+        std::ifstream f(tablePath("mygrant_units.txt"));
         std::string line;
         while (std::getline(f, line)) {
             std::istringstream in(line);
@@ -1780,6 +1789,23 @@ static std::string convertGd5BundleToOdmap(const std::string& bundleJson,
 }
 #endif // MYGRANT_HAS_DRAGOMAN
 
+// The same offline check for the other direction: MYGRANT_TRANSLATE_GD5 names a
+// file holding a GD5 `commands` array; the OD orders JSON comes out on stdout.
+static bool translateGd5Only() {
+    const char* f = std::getenv("MYGRANT_TRANSLATE_GD5");
+    if (!f) return false;
+    std::ifstream in(f);
+    std::string cmds((std::istreambuf_iterator<char>(in)), {});
+    loadOdSideTables();
+    fahr::IdMap idMap;
+    fahr::id_map_clear(idMap);
+    for (int64_t i = 0; i < 4000; i++) fahr::id_map_insert(idMap, i, i);
+    for (auto& [iso, name] : g_isoToName) g_nameToIso[name] = iso;
+    g_orderNote.clear();
+    std::printf("%s\nNOTES: %s\n", gd5OrdersToOdJson(cmds, idMap).c_str(), g_orderNote.c_str());
+    return true;
+}
+
 Bridge::Bridge(BridgeConfig config) : m_config(std::move(config)) {}
 Bridge::~Bridge() = default;
 
@@ -2693,7 +2719,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     fahr::IdMap idMap;
     fahr::id_map_clear(idMap);
     {
-        FILE* mapFile = std::fopen("/tmp/mygrant_idmap.json", "r");
+        FILE* mapFile = std::fopen(tablePath("mygrant_idmap.json").c_str(), "r");
         if (mapFile) {
             std::fseek(mapFile, 0, SEEK_END);
             long sz = std::ftell(mapFile);
@@ -2736,7 +2762,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // Load GD5 ISO → OD CID nation mapping.
     std::unordered_map<std::string, uint16_t> nationMap;
     {
-        std::ifstream nf("/tmp/mygrant_nation_map.json");
+        std::ifstream nf(tablePath("mygrant_nation_map.json"));
         if (nf) {
             std::string raw((std::istreambuf_iterator<char>(nf)), {});
             // Minimal parse: {"AFG":69,"AGO":208,...}
@@ -2767,7 +2793,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // Generated by mygrant/tools/make_nation_map.py from the .odmap.
     std::unordered_map<uint16_t, std::string> cidToName;
     {
-        std::ifstream cf("/tmp/mygrant_cid_to_name.json");
+        std::ifstream cf(tablePath("mygrant_cid_to_name.json"));
         if (cf) {
             std::string raw((std::istreambuf_iterator<char>(cf)), {});
             // Minimal parse: {"1":"Greenland","5":"United States of America",...}
@@ -2798,7 +2824,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // OD and GD5 share province ids. Generated by make_nation_map.py.
     std::unordered_map<uint16_t, std::string> idToKey;
     {
-        std::ifstream kf("/tmp/mygrant_id_to_key.json");
+        std::ifstream kf(tablePath("mygrant_id_to_key.json"));
         if (kf) {
             std::string raw((std::istreambuf_iterator<char>(kf)), {});
             // Minimal parse: {"1":"(1, 0, 0)","2":"(2, 0, 0)",...}
@@ -3018,7 +3044,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // Send the pre-converted GD5 map bundle immediately.
     {
         namespace fs = std::filesystem;
-        std::string mapDir = "/tmp/mygrant_gd5_map";
+        std::string mapDir = tablePath("mygrant_gd5_map");
         if (const char* e = std::getenv("MYGRANT_GD5_MAP_DIR")) mapDir = e;
 
         auto readFile = [](const std::string& p) -> std::string {
@@ -3304,7 +3330,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
 
     std::unordered_map<uint16_t, uint16_t> ownerCache = []() {
                             std::unordered_map<uint16_t, uint16_t> m;
-                            std::ifstream fs("/tmp/mygrant_full_state.json");
+                            std::ifstream fs(tablePath("mygrant_full_state.json"));
                             if (!fs) return m;
                             std::string raw((std::istreambuf_iterator<char>(fs)), {});
                             // Minimal JSON parse: {"pid": cid, ...}
@@ -3723,7 +3749,7 @@ int Bridge::run() {
     std::printf("Mygrant bridge v%s starting in %s mode\n",
         "0.1.0", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
 
-    if (translateOnly()) return 0;
+    if (translateOnly() || translateGd5Only()) return 0;
     if (m_config.mode == BridgeMode::ODMCL)
         return runOdmcl(m_config);
     else

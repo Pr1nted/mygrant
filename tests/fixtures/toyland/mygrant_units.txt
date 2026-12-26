@@ -1,0 +1,287 @@
+aircraft_carrier 1 Aircraft Carrier I
+aircraft_carrier 10 Aircraft Carrier X
+aircraft_carrier 11 Aircraft Carrier XI
+aircraft_carrier 12 Aircraft Carrier XII
+aircraft_carrier 13 Aircraft Carrier XIII
+aircraft_carrier 14 Aircraft Carrier XIV
+aircraft_carrier 15 Aircraft Carrier XV
+aircraft_carrier 16 Aircraft Carrier XVI
+aircraft_carrier 17 Aircraft Carrier XVII
+aircraft_carrier 18 Aircraft Carrier XVIII
+aircraft_carrier 19 Aircraft Carrier XIX
+aircraft_carrier 2 Aircraft Carrier II
+aircraft_carrier 20 Aircraft Carrier XX
+aircraft_carrier 21 Aircraft Carrier XXI
+aircraft_carrier 22 Aircraft Carrier XXII
+aircraft_carrier 23 Aircraft Carrier XXIII
+aircraft_carrier 24 Aircraft Carrier XXIV
+aircraft_carrier 25 Aircraft Carrier XXV
+aircraft_carrier 26 Aircraft Carrier XXVI
+aircraft_carrier 27 Aircraft Carrier XXVII
+aircraft_carrier 28 Aircraft Carrier XXVIII
+aircraft_carrier 29 Aircraft Carrier XXIX
+aircraft_carrier 3 Aircraft Carrier III
+aircraft_carrier 30 Aircraft Carrier XXX
+aircraft_carrier 31 Aircraft Carrier XXXI
+aircraft_carrier 32 Aircraft Carrier XXXII
+aircraft_carrier 33 Aircraft Carrier XXXIII
+aircraft_carrier 34 Aircraft Carrier XXXIV
+aircraft_carrier 35 Aircraft Carrier XXXV
+aircraft_carrier 36 Aircraft Carrier XXXVI
+aircraft_carrier 37 Aircraft Carrier XXXVII
+aircraft_carrier 38 Aircraft Carrier XXXVIII
+aircraft_carrier 39 Aircraft Carrier XXXIX
+aircraft_carrier 4 Aircraft Carrier IV
+aircraft_carrier 40 Aircraft Carrier XL
+aircraft_carrier 41 Aircraft Carrier XLI
+aircraft_carrier 42 Aircraft Carrier XLII
+aircraft_carrier 43 Aircraft Carrier XLIII
+aircraft_carrier 44 Aircraft Carrier XLIV
+aircraft_carrier 45 Aircraft Carrier XLV
+aircraft_carrier 46 Aircraft Carrier XLVI
+aircraft_carrier 47 Aircraft Carrier XLVII
+aircraft_carrier 48 Aircraft Carrier XLVIII
+aircraft_carrier 49 Aircraft Carrier XLIX
+aircraft_carrier 5 Aircraft Carrier V
+aircraft_carrier 50 Aircraft Carrier L
+aircraft_carrier 51 Aircraft Carrier LI
+aircraft_carrier 52 Aircraft Carrier LII
+aircraft_carrier 53 Aircraft Carrier LIII
+aircraft_carrier 54 Aircraft Carrier LIV
+aircraft_carrier 55 Aircraft Carrier LV
+aircraft_carrier 56 Aircraft Carrier LVI
+aircraft_carrier 57 Aircraft Carrier LVII
+aircraft_carrier 6 Aircraft Carrier VI
+aircraft_carrier 7 Aircraft Carrier VII
+aircraft_carrier 8 Aircraft Carrier VIII
+aircraft_carrier 9 Aircraft Carrier IX
+carrack 1 Carrack I
+carrack 2 Carrack II
+carrack 3 Carrack III
+carrack 4 Carrack IV
+carrack 5 Carrack V
+carrack 6 Carrack VI
+destroyer 1 Destroyer I
+destroyer 10 Destroyer X
+destroyer 11 Destroyer XI
+destroyer 12 Destroyer XII
+destroyer 13 Destroyer XIII
+destroyer 14 Destroyer XIV
+destroyer 15 Destroyer XV
+destroyer 16 Destroyer XVI
+destroyer 17 Destroyer XVII
+destroyer 18 Destroyer XVIII
+destroyer 19 Destroyer XIX
+destroyer 2 Destroyer II
+destroyer 20 Destroyer XX
+destroyer 21 Destroyer XXI
+destroyer 22 Destroyer XXII
+destroyer 23 Destroyer XXIII
+destroyer 24 Destroyer XXIV
+destroyer 25 Destroyer XXV
+destroyer 26 Destroyer XXVI
+destroyer 27 Destroyer XXVII
+destroyer 28 Destroyer XXVIII
+destroyer 29 Destroyer XXIX
+destroyer 3 Destroyer III
+destroyer 30 Destroyer XXX
+destroyer 31 Destroyer XXXI
+destroyer 32 Destroyer XXXII
+destroyer 33 Destroyer XXXIII
+destroyer 34 Destroyer XXXIV
+destroyer 35 Destroyer XXXV
+destroyer 36 Destroyer XXXVI
+destroyer 37 Destroyer XXXVII
+destroyer 38 Destroyer XXXVIII
+destroyer 39 Destroyer XXXIX
+destroyer 4 Destroyer IV
+destroyer 40 Destroyer XL
+destroyer 41 Destroyer XLI
+destroyer 42 Destroyer XLII
+destroyer 43 Destroyer XLIII
+destroyer 44 Destroyer XLIV
+destroyer 45 Destroyer XLV
+destroyer 46 Destroyer XLVI
+destroyer 47 Destroyer XLVII
+destroyer 48 Destroyer XLVIII
+destroyer 49 Destroyer XLIX
+destroyer 5 Destroyer V
+destroyer 50 Destroyer L
+destroyer 51 Destroyer LI
+destroyer 52 Destroyer LII
+destroyer 53 Destroyer LIII
+destroyer 54 Destroyer LIV
+destroyer 55 Destroyer LV
+destroyer 56 Destroyer LVI
+destroyer 57 Destroyer LVII
+destroyer 58 Destroyer LVIII
+destroyer 59 Destroyer LIX
+destroyer 6 Destroyer VI
+destroyer 60 Destroyer LX
+destroyer 61 Destroyer LXI
+destroyer 62 Destroyer LXII
+destroyer 63 Destroyer LXIII
+destroyer 64 Destroyer LXIV
+destroyer 65 Destroyer LXV
+destroyer 66 Destroyer LXVI
+destroyer 67 Destroyer LXVII
+destroyer 68 Destroyer LXVIII
+destroyer 69 Destroyer LXIX
+destroyer 7 Destroyer VII
+destroyer 70 Destroyer LXX
+destroyer 71 Destroyer LXXI
+destroyer 72 Destroyer LXXII
+destroyer 73 Destroyer LXXIII
+destroyer 74 Destroyer LXXIV
+destroyer 75 Destroyer LXXV
+destroyer 76 Destroyer LXXVI
+destroyer 8 Destroyer VIII
+destroyer 9 Destroyer IX
+infantry_type 1 Flintlock Infantry I
+infantry_type 10 Percussion Infantry V
+infantry_type 100 Sensor-Integrated Infantry XXXIII
+infantry_type 101 Sensor-Integrated Infantry XXXIV
+infantry_type 102 Sensor-Integrated Infantry XXXV
+infantry_type 103 Sensor-Integrated Infantry XXXVI
+infantry_type 104 Sensor-Integrated Infantry XXXVII
+infantry_type 105 Sensor-Integrated Infantry XXXVIII
+infantry_type 106 Sensor-Integrated Infantry XXXIX
+infantry_type 107 Sensor-Integrated Infantry XL
+infantry_type 108 Sensor-Integrated Infantry XLI
+infantry_type 109 Sensor-Integrated Infantry XLII
+infantry_type 11 Rifle-Musket Infantry I
+infantry_type 110 Sensor-Integrated Infantry XLIII
+infantry_type 111 Sensor-Integrated Infantry XLIV
+infantry_type 112 Sensor-Integrated Infantry XLV
+infantry_type 113 Sensor-Integrated Infantry XLVI
+infantry_type 114 Sensor-Integrated Infantry XLVII
+infantry_type 115 Sensor-Integrated Infantry XLVIII
+infantry_type 116 Sensor-Integrated Infantry XLIX
+infantry_type 117 Sensor-Integrated Infantry L
+infantry_type 118 Sensor-Integrated Infantry LI
+infantry_type 119 Sensor-Integrated Infantry LII
+infantry_type 12 Rifle-Musket Infantry II
+infantry_type 120 Sensor-Integrated Infantry LIII
+infantry_type 121 Sensor-Integrated Infantry LIV
+infantry_type 122 Sensor-Integrated Infantry LV
+infantry_type 123 Sensor-Integrated Infantry LVI
+infantry_type 124 Sensor-Integrated Infantry LVII
+infantry_type 125 Sensor-Integrated Infantry LVIII
+infantry_type 126 Sensor-Integrated Infantry LIX
+infantry_type 127 Sensor-Integrated Infantry LX
+infantry_type 128 Sensor-Integrated Infantry LXI
+infantry_type 129 Sensor-Integrated Infantry LXII
+infantry_type 13 Rifle-Musket Infantry III
+infantry_type 130 Sensor-Integrated Infantry LXIII
+infantry_type 131 Sensor-Integrated Infantry LXIV
+infantry_type 132 Sensor-Integrated Infantry LXV
+infantry_type 133 Sensor-Integrated Infantry LXVI
+infantry_type 134 Sensor-Integrated Infantry LXVII
+infantry_type 135 Sensor-Integrated Infantry LXVIII
+infantry_type 136 Sensor-Integrated Infantry LXIX
+infantry_type 137 Sensor-Integrated Infantry LXX
+infantry_type 138 Sensor-Integrated Infantry LXXI
+infantry_type 139 Sensor-Integrated Infantry LXXII
+infantry_type 14 Breech-Loading Infantry I
+infantry_type 140 Sensor-Integrated Infantry LXXIII
+infantry_type 141 Sensor-Integrated Infantry LXXIV
+infantry_type 142 Sensor-Integrated Infantry LXXV
+infantry_type 143 Sensor-Integrated Infantry LXXVI
+infantry_type 144 Sensor-Integrated Infantry LXXVII
+infantry_type 145 Sensor-Integrated Infantry LXXVIII
+infantry_type 146 Sensor-Integrated Infantry LXXIX
+infantry_type 147 Sensor-Integrated Infantry LXXX
+infantry_type 148 Sensor-Integrated Infantry LXXXI
+infantry_type 15 Breech-Loading Infantry II
+infantry_type 16 Metallic-Cartridge Infantry I
+infantry_type 17 Metallic-Cartridge Infantry II
+infantry_type 18 Magazine-Rifle Infantry I
+infantry_type 19 Magazine-Rifle Infantry II
+infantry_type 2 Flintlock Infantry II
+infantry_type 20 Smokeless-Rifle Infantry I
+infantry_type 21 Smokeless-Rifle Infantry II
+infantry_type 22 Supported Rifle Infantry I
+infantry_type 23 Supported Rifle Infantry II
+infantry_type 24 Supported Rifle Infantry III
+infantry_type 25 Trench Infantry I
+infantry_type 26 Trench Infantry II
+infantry_type 27 Trench Infantry III
+infantry_type 28 Squad-Automatic Infantry I
+infantry_type 29 Squad-Automatic Infantry II
+infantry_type 3 Flintlock Infantry III
+infantry_type 30 Squad-Automatic Infantry III
+infantry_type 31 Squad-Automatic Infantry IV
+infantry_type 32 Squad-Automatic Infantry V
+infantry_type 33 Semi-Automatic Infantry I
+infantry_type 34 Semi-Automatic Infantry II
+infantry_type 35 Semi-Automatic Infantry III
+infantry_type 36 Semi-Automatic Infantry IV
+infantry_type 37 Semi-Automatic Infantry V
+infantry_type 38 Battle-Rifle Infantry I
+infantry_type 39 Battle-Rifle Infantry II
+infantry_type 4 Flintlock Infantry IV
+infantry_type 40 Battle-Rifle Infantry III
+infantry_type 41 Battle-Rifle Infantry IV
+infantry_type 42 Battle-Rifle Infantry V
+infantry_type 43 Assault-Rifle Infantry I
+infantry_type 44 Assault-Rifle Infantry II
+infantry_type 45 Assault-Rifle Infantry III
+infantry_type 46 Assault-Rifle Infantry IV
+infantry_type 47 Assault-Rifle Infantry V
+infantry_type 48 Night-Equipped Infantry I
+infantry_type 49 Night-Equipped Infantry II
+infantry_type 5 Flintlock Infantry V
+infantry_type 50 Night-Equipped Infantry III
+infantry_type 51 Night-Equipped Infantry IV
+infantry_type 52 Night-Equipped Infantry V
+infantry_type 53 Optics-Equipped Infantry I
+infantry_type 54 Optics-Equipped Infantry II
+infantry_type 55 Optics-Equipped Infantry III
+infantry_type 56 Optics-Equipped Infantry IV
+infantry_type 57 Optics-Equipped Infantry V
+infantry_type 58 Networked Infantry I
+infantry_type 59 Networked Infantry II
+infantry_type 6 Percussion Infantry I
+infantry_type 60 Networked Infantry III
+infantry_type 61 Networked Infantry IV
+infantry_type 62 Networked Infantry V
+infantry_type 63 Drone-Integrated Infantry I
+infantry_type 64 Drone-Integrated Infantry II
+infantry_type 65 Drone-Integrated Infantry III
+infantry_type 66 Drone-Integrated Infantry IV
+infantry_type 67 Drone-Integrated Infantry V
+infantry_type 68 Sensor-Integrated Infantry I
+infantry_type 69 Sensor-Integrated Infantry II
+infantry_type 7 Percussion Infantry II
+infantry_type 70 Sensor-Integrated Infantry III
+infantry_type 71 Sensor-Integrated Infantry IV
+infantry_type 72 Sensor-Integrated Infantry V
+infantry_type 73 Sensor-Integrated Infantry VI
+infantry_type 74 Sensor-Integrated Infantry VII
+infantry_type 75 Sensor-Integrated Infantry VIII
+infantry_type 76 Sensor-Integrated Infantry IX
+infantry_type 77 Sensor-Integrated Infantry X
+infantry_type 78 Sensor-Integrated Infantry XI
+infantry_type 79 Sensor-Integrated Infantry XII
+infantry_type 8 Percussion Infantry III
+infantry_type 80 Sensor-Integrated Infantry XIII
+infantry_type 81 Sensor-Integrated Infantry XIV
+infantry_type 82 Sensor-Integrated Infantry XV
+infantry_type 83 Sensor-Integrated Infantry XVI
+infantry_type 84 Sensor-Integrated Infantry XVII
+infantry_type 85 Sensor-Integrated Infantry XVIII
+infantry_type 86 Sensor-Integrated Infantry XIX
+infantry_type 87 Sensor-Integrated Infantry XX
+infantry_type 88 Sensor-Integrated Infantry XXI
+infantry_type 89 Sensor-Integrated Infantry XXII
+infantry_type 9 Percussion Infantry IV
+infantry_type 90 Sensor-Integrated Infantry XXIII
+infantry_type 91 Sensor-Integrated Infantry XXIV
+infantry_type 92 Sensor-Integrated Infantry XXV
+infantry_type 93 Sensor-Integrated Infantry XXVI
+infantry_type 94 Sensor-Integrated Infantry XXVII
+infantry_type 95 Sensor-Integrated Infantry XXVIII
+infantry_type 96 Sensor-Integrated Infantry XXIX
+infantry_type 97 Sensor-Integrated Infantry XXX
+infantry_type 98 Sensor-Integrated Infantry XXXI
+infantry_type 99 Sensor-Integrated Infantry XXXII

@@ -72,3 +72,7 @@ Both directions play a real game turn by turn; see `docs/mapping.md`.
 ## License
 
 MIT
+
+## Tests
+
+`tests/run_all.sh` runs the unit, golden-translation, drift, protocol and reconnect tests; `--live` adds a real GD5 host. See `docs/testing.md`.

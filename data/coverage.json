@@ -1,0 +1,79 @@
+{
+ "_doc": "Every order kind either game can send, and what the bridge does with it. tests/drift_test.py fails when a game grows a kind that is not listed here, and when a 'translated' or 'told' kind has no golden case.",
+ "od_orders": {
+  "translated": [
+   "pendingMoveOrders",
+   "pendingRecruitments",
+   "pendingUpgrades",
+   "pendingDisbandOrders",
+   "pendingScrapShips",
+   "pendingShipBuilds",
+   "pendingShipMoveOrders",
+   "pendingShipBombardOrders",
+   "pendingShipEngageOrders",
+   "pendingArtilleryOrders",
+   "diplomacy",
+   "claims",
+   "research"
+  ],
+  "told": [
+   "pendingEmbarkations",
+   "pendingShipDisembarks",
+   "pendingSpecializations"
+  ],
+  "untranslated": {
+   "pendingWithdraws": "GD5 retreats by an ordinary move; OD's withdraw flag has no GD5 order",
+   "monuments": "GD5 has no monuments",
+   "pendingMonumentMoves": "GD5 has no monuments",
+   "specTax": "OD specialization tax; no GD5 form",
+   "seal": "OD's integrity seal for the order set, not an order",
+   "air": "OD air missions; GD5 air units move with unit_order, not yet mapped",
+   "answers": "replies to OD diplomatic proposals; GD5 answers through country_diplomacy responses, not yet mapped",
+   "budgets": "OD spending sliders; GD5 pays from materials",
+   "countryResearchExtra": "OD research bonus state",
+   "countryResearchPlan": "OD research plan state",
+   "disclosure": "OD fog disclosure setting",
+   "districts": "OD districts; no GD5 form",
+   "ethnic": "OD minority policy; GD5 has none",
+   "policies": "OD policies; GD5 has none",
+   "popExchange": "OD population exchange; no GD5 form",
+   "population": "OD population actions; no GD5 form",
+   "mpInbox": "OD chat/mail transport",
+   "mpInboxSeq": "OD chat/mail transport",
+   "ourGoods": "OD treaty offer fields; GD5 treaties are country_diplomacy, not yet mapped",
+   "theirGoods": "see ourGoods",
+   "ourMoney": "see ourGoods",
+   "theirMoney": "see ourGoods",
+   "ourProvs": "see ourGoods",
+   "theirProvs": "see ourGoods",
+   "ourProvsTo": "see ourGoods",
+   "theirProvsTo": "see ourGoods",
+   "ourReleaseProvs": "see ourGoods",
+   "theirReleaseProvs": "see ourGoods",
+   "ourReleaseTag": "see ourGoods",
+   "theirReleaseTag": "see ourGoods",
+   "ourDropClaims": "see ourGoods",
+   "theirDropClaims": "see ourGoods"
+  }
+ },
+ "gd5_commands": {
+  "translated": [
+   "province_queue",
+   "unit_order",
+   "research_queue",
+   "claim_draft",
+   "country_diplomacy"
+  ],
+  "told": [
+   "puppet_draft",
+   "volunteer_draft"
+  ],
+  "untranslated": {
+   "army_roster": "GD5 interface ordering of the army list",
+   "country_appearance": "cosmetic",
+   "country_preferences": "client preferences",
+   "faction_rename": "cosmetic; OD factions have no names to set",
+   "ratification_response": "GD5 treaty ratification; OD treaties need none"
+  }
+ }
+}

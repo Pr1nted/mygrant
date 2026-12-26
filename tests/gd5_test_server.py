@@ -127,7 +127,9 @@ def recv_frame(conn):
 
 
 class Gd5TestServer:
-    def __init__(self, host="127.0.0.1", port=DEFAULT_PORT):
+    def __init__(self, host="127.0.0.1", port=DEFAULT_PORT, drop_after=0):
+        self.drop_after = drop_after
+        self._dropped = False
         self.host = host
         self.port = port
         self.session_id = secrets.token_hex(16)
@@ -254,7 +256,7 @@ class Gd5TestServer:
                 return
             print(f"[GD5] Received: {msg.get('type', '?')}")
 
-            if msg.get("type") != "join":
+            if msg.get("type") not in ("join", "reconnect"):
                 send_frame(conn, {
                     "version": PROTOCOL_VERSION,
                     "type": "error",
@@ -277,6 +279,19 @@ class Gd5TestServer:
                     "conn": conn,
                 }
             print(f"[GD5] Player {player_id} ({name}) joined")
+            if self.drop_after and not self._dropped and msg.get("type") == "join":
+                # A host that loses a connection and keeps the match (GD5's own
+                # turn processing can do this): close this one once, soon.
+                self._dropped = True
+                def _drop(c=conn):
+                    time.sleep(self.drop_after)
+                    print("[GD5] Dropping the connection on purpose")
+                    try:
+                        c.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    c.close()
+                threading.Thread(target=_drop, daemon=True).start()
 
             # Auto-start when second player joins (delayed)
             with self._lock:
@@ -581,9 +596,11 @@ def main():
     parser = argparse.ArgumentParser(description="GD5 test server for Mygrant")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--drop-after", type=float, default=0,
+                        help="close the first client connection this many seconds after its join, once")
     args = parser.parse_args()
 
-    server = Gd5TestServer(host=args.host, port=args.port)
+    server = Gd5TestServer(host=args.host, port=args.port, drop_after=args.drop_after)
     server.run()
 
 
