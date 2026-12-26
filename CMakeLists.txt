@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(mygrant VERSION 0.1.1 LANGUAGES CXX)
+project(mygrant VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,22 +71,37 @@ add_library(mygrant_bridge STATIC
     src/gd5_codec.cpp
     src/fahr_ffi.cpp
     src/bridge.cpp
+    src/session.cpp
     src/transport_gd5.cpp
     src/transport_ws.cpp
     third_party/od_net/WsHandshake.cpp
 )
-target_include_directories(mygrant_bridge PUBLIC src/)
+target_include_directories(mygrant_bridge PUBLIC src/ include/)
+target_compile_definitions(mygrant_bridge PRIVATE MYGRANT_TOOLS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tools")
 target_include_directories(mygrant_bridge PRIVATE third_party/od_net)
 if(MBEDTLS_INCLUDE_DIRS)
     target_include_directories(mygrant_bridge PRIVATE ${MBEDTLS_INCLUDE_DIRS})
 endif()
-# Dragoman — map format converter (optional; enables map bundle translation).
+# Dragoman -- map format converter (enables map bundle translation). Where it
+# comes from, in order:
+#   1. a `dragoman` target already defined by the game that embeds Mygrant
+#      (OpenDoctrines fetches it for its own translation layer);
+#   2. a checkout at DRAGOMAN_DIR (default: beside this one) with a built library;
+#   3. fetched from github.com/Pr1nted/dragoman at MYGRANT_DRAGOMAN_REF, unless
+#      MYGRANT_FETCH_DRAGOMAN is OFF, in which case map conversion is left out.
 set(DRAGOMAN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../dragoman" CACHE PATH
     "Path to Dragoman source tree (sibling checkout)")
-if(EXISTS "${DRAGOMAN_DIR}/include/dragoman/dragoman.h")
+set(MYGRANT_DRAGOMAN_REF "v0.6.0" CACHE STRING "Dragoman tag to fetch when none is found")
+option(MYGRANT_FETCH_DRAGOMAN "Fetch Dragoman when it is not already available" ON)
+if(TARGET dragoman)
+    message(STATUS "Dragoman: the embedding project's target")
+    target_compile_definitions(mygrant_bridge PUBLIC MYGRANT_HAS_DRAGOMAN=1)
+    target_link_libraries(mygrant_bridge PUBLIC dragoman)
+elseif(EXISTS "${DRAGOMAN_DIR}/include/dragoman/dragoman.h")
     message(STATUS "Dragoman found at ${DRAGOMAN_DIR}")
     target_compile_definitions(mygrant_bridge PUBLIC MYGRANT_HAS_DRAGOMAN=1)
     target_include_directories(mygrant_bridge PRIVATE "${DRAGOMAN_DIR}/include")
+    set(_mg_dg_inc "${DRAGOMAN_DIR}/include")
     # Prefer the build/ output; fall back to cmake-build-debug/.
     find_library(DRAGOMAN_LIB dragoman
         PATHS "${DRAGOMAN_DIR}/build" "${DRAGOMAN_DIR}/cmake-build-debug"
@@ -95,11 +110,28 @@ if(EXISTS "${DRAGOMAN_DIR}/include/dragoman/dragoman.h")
         target_link_libraries(mygrant_bridge PUBLIC ${DRAGOMAN_LIB})
         message(STATUS "  linked ${DRAGOMAN_LIB}")
     else()
-        message(WARNING "  dragoman header found but no library — map conversion disabled")
+        message(WARNING "  dragoman header found but no library -- map conversion disabled")
         target_compile_definitions(mygrant_bridge PUBLIC MYGRANT_HAS_DRAGOMAN=0)
     endif()
+elseif(MYGRANT_FETCH_DRAGOMAN)
+    include(FetchContent)
+    set(DRAGOMAN_BUILD_TESTS  OFF CACHE BOOL "" FORCE)
+    set(DRAGOMAN_BUILD_CLI    OFF CACHE BOOL "" FORCE)
+    set(DRAGOMAN_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(dragoman
+        GIT_REPOSITORY https://github.com/Pr1nted/dragoman.git
+        GIT_TAG ${MYGRANT_DRAGOMAN_REF}
+        GIT_SHALLOW TRUE
+        EXCLUDE_FROM_ALL)
+    set(_mg_skip_install "${CMAKE_SKIP_INSTALL_RULES}")
+    set(CMAKE_SKIP_INSTALL_RULES ON)
+    FetchContent_MakeAvailable(dragoman)
+    set(CMAKE_SKIP_INSTALL_RULES "${_mg_skip_install}")
+    message(STATUS "Dragoman fetched at ${MYGRANT_DRAGOMAN_REF}")
+    target_compile_definitions(mygrant_bridge PUBLIC MYGRANT_HAS_DRAGOMAN=1)
+    target_link_libraries(mygrant_bridge PUBLIC dragoman)
 else()
-    message(STATUS "Dragoman not found — map bundle conversion disabled")
+    message(STATUS "Dragoman not found -- map bundle conversion disabled")
     target_compile_definitions(mygrant_bridge PUBLIC MYGRANT_HAS_DRAGOMAN=0)
 endif()
 
@@ -111,12 +143,49 @@ add_library(mygrant::bridge ALIAS mygrant_bridge)
 #   cmake --install build --prefix <dir>   ->  <dir>/lib/libmygrant.a, <dir>/include/mygrant/*.h
 include(GNUInstallDirs)
 install(TARGETS mygrant_bridge ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(FILES src/bridge.h src/od_codec.h src/gd5_codec.h src/transport.h
+install(FILES include/mygrant/mygrant.h src/bridge.h src/od_codec.h src/gd5_codec.h src/transport.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/mygrant)
+install(DIRECTORY tools/ DESTINATION ${CMAKE_INSTALL_DATADIR}/mygrant/tools FILES_MATCHING PATTERN "make_*.py")
+install(DIRECTORY bindings/python/ DESTINATION ${CMAKE_INSTALL_DATADIR}/mygrant/python FILES_MATCHING PATTERN "*.py")
 install(FILES data/research_lines.json DESTINATION ${CMAKE_INSTALL_DATADIR}/mygrant)
 # Winsock on Windows.
 if(WIN32)
     target_link_libraries(mygrant_bridge PUBLIC ws2_32)
+endif()
+
+# The same library as a shared object, for hosts that load it at run time
+# (Greater Diplomacy 5 is Python: bindings/python/mygrant.py uses ctypes).
+option(MYGRANT_BUILD_SHARED "Build libmygrant as a shared library (for ctypes and other FFI)" ON)
+if(MYGRANT_BUILD_SHARED)
+    add_library(mygrant_shared SHARED
+        src/od_codec.cpp src/gd5_codec.cpp src/fahr_ffi.cpp src/bridge.cpp src/session.cpp
+        src/transport_gd5.cpp src/transport_ws.cpp third_party/od_net/WsHandshake.cpp)
+    target_include_directories(mygrant_shared PUBLIC src/ include/)
+    target_include_directories(mygrant_shared PRIVATE third_party/od_net)
+    if(MBEDTLS_INCLUDE_DIRS)
+        target_include_directories(mygrant_shared PRIVATE ${MBEDTLS_INCLUDE_DIRS})
+    endif()
+    if(_mg_dg_inc)
+        target_include_directories(mygrant_shared PRIVATE "${_mg_dg_inc}")
+    endif()
+    target_compile_definitions(mygrant_shared PRIVATE MYGRANT_BUILDING_SHARED=1
+        MYGRANT_TOOLS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tools")
+    get_target_property(_mg_defs mygrant_bridge COMPILE_DEFINITIONS)
+    get_target_property(_mg_pubdefs mygrant_bridge INTERFACE_COMPILE_DEFINITIONS)
+    if(_mg_pubdefs)
+        target_compile_definitions(mygrant_shared PUBLIC ${_mg_pubdefs})
+    endif()
+    get_target_property(_mg_libs mygrant_bridge INTERFACE_LINK_LIBRARIES)
+    if(_mg_libs)
+        target_link_libraries(mygrant_shared PUBLIC ${_mg_libs})
+    endif()
+    if(WIN32)
+        target_link_libraries(mygrant_shared PUBLIC ws2_32)
+    endif()
+    set_target_properties(mygrant_shared PROPERTIES OUTPUT_NAME mygrant CXX_VISIBILITY_PRESET hidden)
+    add_library(mygrant::shared ALIAS mygrant_shared)
+    install(TARGETS mygrant_shared LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 option(MYGRANT_BUILD_CLI "Build the mygrant bridge CLI executable" ON)

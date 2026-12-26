@@ -1,5 +1,6 @@
 #include "transport.h"
 #include "transport_platform.h"
+#include "session_state.h"
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -32,11 +33,19 @@ static std::string sha256Hex(const uint8_t* data, size_t len) {
     return std::string(hex, 64);
 }
 
-// Read exactly n bytes from mbedtls SSL.
+// Read exactly n bytes from mbedtls SSL. The connections carry a short receive
+// read timeout (mbedtls_ssl_conf_read_timeout), so a read that finds nothing
+// comes back as TIMEOUT and this goes round again -- unless the session is being stopped,
+// which is the only way a blocked reader ever learns of it.
 static bool sslReadExact(mbedtls_ssl_context* ssl, uint8_t* buf, size_t n) {
     size_t got = 0;
     while (got < n) {
         int ret = mbedtls_ssl_read(ssl, buf + got, n - got);
+        if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE ||
+            ret == MBEDTLS_ERR_SSL_TIMEOUT) {
+            if (mygrant::stopRequested()) return false;
+            continue;
+        }
         if (ret <= 0) return false;
         got += (size_t)ret;
     }
@@ -85,6 +94,7 @@ bool Gd5TlsClient::connect(const std::string& host, uint16_t port,
     ret = mbedtls_ssl_config_defaults(&m_impl->conf, MBEDTLS_SSL_IS_CLIENT,
                                        MBEDTLS_SSL_TRANSPORT_STREAM,
                                        MBEDTLS_SSL_PRESET_DEFAULT);
+    mbedtls_ssl_conf_read_timeout(&m_impl->conf, 500);   // a blocked reader can be told to stop
     if (ret != 0) { m_impl->err = "ssl_config_defaults failed"; return false; }
 
     // GD5 uses self-signed certs with fingerprint pinning — skip CA verification.
@@ -99,11 +109,11 @@ bool Gd5TlsClient::connect(const std::string& host, uint16_t port,
     if (ret != 0) { m_impl->err = "ssl_set_hostname failed"; return false; }
 
     mbedtls_ssl_set_bio(&m_impl->ssl, &m_impl->server_fd,
-                        mbedtls_net_send, mbedtls_net_recv, nullptr);
+                        mbedtls_net_send, nullptr, mbedtls_net_recv_timeout);
 
     // TLS handshake.
     while ((ret = mbedtls_ssl_handshake(&m_impl->ssl)) != 0) {
-        if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE) {
+        if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE && ret != MBEDTLS_ERR_SSL_TIMEOUT) {
             m_impl->err = "TLS handshake failed";
             return false;
         }
@@ -285,6 +295,7 @@ bool Gd5TlsServer::listen(const std::string& host, uint16_t port) {
     ret = mbedtls_ssl_config_defaults(&m_impl->conf, MBEDTLS_SSL_IS_SERVER,
                                        MBEDTLS_SSL_TRANSPORT_STREAM,
                                        MBEDTLS_SSL_PRESET_DEFAULT);
+    mbedtls_ssl_conf_read_timeout(&m_impl->conf, 500);   // a blocked reader can be told to stop
     if (ret != 0) return false;
 
     mbedtls_ssl_conf_authmode(&m_impl->conf, MBEDTLS_SSL_VERIFY_NONE);
@@ -298,6 +309,13 @@ bool Gd5TlsServer::listen(const std::string& host, uint16_t port) {
 std::string Gd5TlsServer::fingerprint() const { return m_impl->fp; }
 
 bool Gd5TlsServer::accept() {
+    // Wake every 200 ms so that a session being stopped does not sit here.
+    for (;;) {
+        if (mygrant::stopRequested()) return false;
+        int p = mbedtls_net_poll(&m_impl->listen_fd, MBEDTLS_NET_POLL_READ, 200);
+        if (p > 0) break;
+        if (p < 0) return false;
+    }
     int ret = mbedtls_net_accept(&m_impl->listen_fd, &m_impl->client_fd,
                                   nullptr, 0, nullptr);
     if (ret != 0) return false;
@@ -306,10 +324,10 @@ bool Gd5TlsServer::accept() {
     if (ret != 0) return false;
 
     mbedtls_ssl_set_bio(&m_impl->ssl, &m_impl->client_fd,
-                        mbedtls_net_send, mbedtls_net_recv, nullptr);
+                        mbedtls_net_send, nullptr, mbedtls_net_recv_timeout);
 
     while ((ret = mbedtls_ssl_handshake(&m_impl->ssl)) != 0) {
-        if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE)
+        if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE && ret != MBEDTLS_ERR_SSL_TIMEOUT)
             return false;
     }
     m_impl->clientConnected = true;

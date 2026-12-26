@@ -66,6 +66,10 @@ python3 -I tests/e2e_test.py && python3 -I tests/gdmcl_test.py
 
 `play_local.sh` needs a built OpenDoctrines (`OD_DIR`) and a GD5 checkout (`GD5_DIR`).
 
+## As a library
+
+A game embeds Mygrant behind a menu: `include/mygrant/mygrant.h` (C ABI), a Python binding, `docs/library.md`.
+
 ## Status
 
 Both directions play a real game turn by turn; see `docs/mapping.md`.

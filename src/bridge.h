@@ -23,6 +23,7 @@ struct BridgeConfig {
     std::string player_name = "Player"; // display name for the local side
     // OD-specific (GDMCL mode)
     std::string od_server_url;        // wss://... OD server
+    std::string advertise_host;       // host a GD5 player is told to dial (default: listen_host)
 };
 
 // The bridge. Owns both connections and the translation state.

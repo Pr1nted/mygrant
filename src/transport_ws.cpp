@@ -1,5 +1,6 @@
 #include "transport.h"
 #include "transport_platform.h"
+#include "session_state.h"
 #include "WsHandshake.h"
 #include <cstdio>
 #include <cstring>
@@ -181,6 +182,15 @@ bool WsServer::listen(const std::string& host, uint16_t port) {
 bool WsServer::accept() {
     if (m_impl->listenFd == INVALID_SOCK) return false;
 
+    // Wake every 200 ms so that a session being stopped does not sit here.
+    for (;;) {
+        if (mygrant::stopRequested()) return false;
+        fd_set rd; FD_ZERO(&rd); FD_SET(m_impl->listenFd, &rd);
+        timeval tv{0, 200000};
+        int r = select((int)m_impl->listenFd + 1, &rd, nullptr, nullptr, &tv);
+        if (r > 0) break;
+        if (r < 0) return false;
+    }
     struct sockaddr_in addr;
     socklen_t addrLen = sizeof(addr);
     m_impl->clientFd = ::accept(m_impl->listenFd, (struct sockaddr*)&addr, &addrLen);

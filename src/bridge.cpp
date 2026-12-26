@@ -4,6 +4,7 @@
 #include "od_codec.h"
 #include "gd5_codec.h"
 #include "transport_platform.h"
+#include "session_state.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -2092,6 +2093,7 @@ static std::vector<uint8_t> buildOdTurnBegin(uint32_t odTurn) {
 static int runOdmcl(const BridgeConfig& cfg) {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     std::printf("[ODMCL] Starting bridge: OD client -> GD5 server\n");
+    mygrant::setState("connecting", "connecting to the Greater Diplomacy 5 host");
 
     // 1. Parse the GD5 invite to get host, port, session, fingerprint.
     //    Format: gd5rt: + base64url(JSON{v,host,port,session,fingerprint})
@@ -2170,10 +2172,12 @@ static int runOdmcl(const BridgeConfig& cfg) {
     if (!wsServer.listen(cfg.listen_host, listenPort)) {
         std::fprintf(stderr, "[ODMCL] Failed to listen on %s:%u\n",
                      cfg.listen_host.c_str(), listenPort);
+        mygrant::setState("failed", "could not open the local port " + std::to_string(listenPort));
         return 1;
     }
     std::printf("[ODMCL] Listening for OD client on ws://%s:%u\n",
                 cfg.listen_host.c_str(), wsServer.port());
+    mygrant::setLocalUrl("ws://" + cfg.listen_host + ":" + std::to_string(wsServer.port()), wsServer.port());
 
     // 3. Connect upstream to GD5 server.
     Gd5TlsClient gd5;
@@ -2182,17 +2186,21 @@ static int runOdmcl(const BridgeConfig& cfg) {
     if (!gd5.connect(gd5Host, gd5Port, gd5Fingerprint)) {
         std::fprintf(stderr, "[ODMCL] Failed to connect to GD5: %s\n",
                      gd5.error().c_str());
+        mygrant::setState("failed", "could not reach the Greater Diplomacy 5 host (" + gd5.error() + ")");
         return 1;
     }
     std::printf("[ODMCL] Connected to GD5 server\n");
 
     // 4. Wait for OD client to connect.
     std::printf("[ODMCL] Waiting for OD client...\n");
+    mygrant::setState("waiting_for_game", "connected to the Greater Diplomacy 5 host; waiting for Open Doctrines to connect");
     if (!wsServer.accept()) {
         std::fprintf(stderr, "[ODMCL] Failed to accept OD client\n");
+        if (!mygrant::stopRequested()) mygrant::setState("failed", "Open Doctrines did not connect");
         return 1;
     }
     std::printf("[ODMCL] OD client connected\n");
+    mygrant::setState("playing", "playing");
 
     // 4b. OD server handshake: send challenge, accept ticket, send Welcome.
     //     The bridge acts as a minimal OD server. The challenge nonce is
@@ -2209,7 +2217,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
         std::vector<uint8_t> helloBin;
         int tries = 0;
         bool gotHello = false;
-        while (tries < 100) {
+        while (tries < 100 && !mygrant::stopRequested()) {
             // poll() reads from the socket: binary frames are returned,
             // text frames are queued internally for pollText().
             if (wsServer.poll(helloBin)) {
@@ -2228,6 +2236,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
         }
         if (!gotHello) {
             std::fprintf(stderr, "[ODMCL] OD client did not send Hello\n");
+            if (!mygrant::stopRequested()) mygrant::setState("failed", "Open Doctrines connected but did not introduce itself");
             return 1;
         }
     }
@@ -2357,8 +2366,9 @@ static int runOdmcl(const BridgeConfig& cfg) {
     MessageQueue gd5ToOd;
     auto odmclTell = [&](const std::string& text) { gd5ToOd.push(RawMessage{odChatFrame(text)}); };
     std::thread gd5Thread([&]() {
-        while (running.load()) {
+        while (running.load() && !mygrant::stopRequested()) {
             std::string json = gd5.recvFrame();
+            if (json.empty() && mygrant::stopRequested()) break;
             if (json.empty()) {
                 // A GD5 host can drop one connection and keep the match (its own
                 // turn processing can throw in the thread that serves us). Take the
@@ -2550,7 +2560,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
     });
 
     // Main thread: read from OD client, translate, forward to GD5.
-    while (running.load() && wsServer.isOpen()) {
+    while (running.load() && !mygrant::stopRequested() && wsServer.isOpen()) {
         std::vector<uint8_t> odData;
         if (wsServer.poll(odData)) {
             std::printf("[ODMCL] OD -> GD5: %zu bytes\n", odData.size());
@@ -2718,6 +2728,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
 // GDMCL mode: GD5 client connects to us (TLS TCP), we connect upstream to OD (WS).
 static int runGdmcl(const BridgeConfig& cfg) {
     std::printf("[GDMCL] Starting bridge: GD5 client -> OD server\n");
+    mygrant::setState("connecting", "connecting to the Open Doctrines host");
 
     // 1. Connect upstream to OD server, with retries.
     std::string odUrl = cfg.od_server_url;
@@ -2731,6 +2742,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
             std::printf("[GDMCL] Retry %d...\n", attempt);
             std::this_thread::sleep_for(std::chrono::seconds(2));
         }
+        if (mygrant::stopRequested()) return 1;
         std::printf("[GDMCL] Connecting to OD server at %s\n", odUrl.c_str());
         if (!wsClientPtr->connect(odUrl)) {
             std::fprintf(stderr, "[GDMCL] Connect failed: %s\n", wsClientPtr->error().c_str());
@@ -2763,6 +2775,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     }
     if (!handshakeOk) {
         std::fprintf(stderr, "[GDMCL] Failed to handshake with OD server after retries\n");
+        mygrant::setState("failed", "could not join the Open Doctrines host at " + odUrl);
         return 1;
     }
     WsClient& wsClient = *wsClientPtr;
@@ -2779,6 +2792,23 @@ static int runGdmcl(const BridgeConfig& cfg) {
                 cfg.listen_host.c_str(), gd5Server.port());
     std::printf("[GDMCL] Certificate fingerprint: %s\n",
                 gd5Server.fingerprint().c_str());
+    {
+        // What the Greater Diplomacy 5 player pastes into its Join screen.
+        const std::string host = cfg.advertise_host.empty() ? cfg.listen_host : cfg.advertise_host;
+        const std::string json = "{\"v\":1,\"host\":\"" + host + "\",\"port\":" + std::to_string(gd5Server.port()) +
+            ",\"session\":\"mygrant-bridge\",\"fingerprint\":\"" + gd5Server.fingerprint() + "\"}";
+        static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        std::string b64;
+        for (size_t i = 0; i < json.size(); i += 3) {
+            unsigned v = (unsigned char)json[i] << 16 | (i + 1 < json.size() ? (unsigned char)json[i + 1] << 8 : 0) |
+                         (i + 2 < json.size() ? (unsigned char)json[i + 2] : 0);
+            b64 += B[v >> 18 & 63]; b64 += B[v >> 12 & 63];
+            if (i + 1 < json.size()) b64 += B[v >> 6 & 63];
+            if (i + 2 < json.size()) b64 += B[v & 63];
+        }
+        mygrant::setInvite("gd5rt:" + b64, gd5Server.port());
+        mygrant::setState("waiting_for_game", "joined the Open Doctrines host; waiting for the Greater Diplomacy 5 player");
+    }
 
     // 3. Province ID map — loaded from /tmp/mygrant_idmap.json if available.
     fahr::IdMap idMap;
@@ -2966,7 +2996,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // are answered and the OD connection does not time out.
     MessageQueue odToGd5;
     std::thread odThread([&]() {
-        while (running.load()) {
+        while (running.load() && !mygrant::stopRequested()) {
             std::vector<uint8_t> data;
             if (wsClient.poll(data)) {
                 if (data.size() >= 6) {
@@ -3010,6 +3040,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
         return 1;
     }
     std::printf("[GDMCL] GD5 client connected\n");
+    mygrant::setState("playing", "playing");
 
     // GD5 protocol constants.
     const char* GD5_SESSION_ID = "mygrant-bridge";
@@ -3053,7 +3084,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     // Retry on disconnect so a client that drops during handshake doesn't
     // kill the bridge.
     std::string firstMsg;
-    while (running.load()) {
+    while (running.load() && !mygrant::stopRequested()) {
         firstMsg = gd5Server.recvFrame();
         if (!firstMsg.empty()) break;
         std::fprintf(stderr, "[GDMCL] GD5 client disconnected before join, re-accepting...\n");
@@ -3164,7 +3195,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
 
     // GD5 receive thread: read from GD5 client, translate, forward to OD.
     std::thread gd5Thread([&]() {
-        while (running.load()) {
+        while (running.load() && !mygrant::stopRequested()) {
             if (!gd5Server.isOpen()) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 continue;
@@ -3519,7 +3550,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
     };
 
     // Main thread: forward OD->GD5 messages.
-    while (running.load()) {
+    while (running.load() && !mygrant::stopRequested()) {
         // OD goes quiet once it is waiting on players, so a send skipped by
         // the throttle must be flushed by the clock, not by the next frame.
         if (gameStarted && stateDirty && stateDue()) sendTurnState(lastTurn);
@@ -3812,7 +3843,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
 
 int Bridge::run() {
     std::printf("Mygrant bridge v%s starting in %s mode\n",
-        "0.1.1", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
+        "0.2.0", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
 
     if (translateOnly() || translateGd5Only()) return 0;
     if (m_config.mode == BridgeMode::ODMCL)
