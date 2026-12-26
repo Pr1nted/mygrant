@@ -53,6 +53,7 @@ struct WinsockInit {
 #else  // POSIX (macOS, Linux)
 
 #include <arpa/inet.h>
+#include <netinet/in.h>   // sockaddr_in on the BSDs
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <netdb.h>

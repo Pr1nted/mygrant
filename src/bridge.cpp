@@ -3845,7 +3845,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
 
 int Bridge::run() {
     std::printf("Mygrant bridge v%s starting in %s mode\n",
-        "0.2.5", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
+        "0.2.6", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
 
     if (translateOnly() || translateGd5Only()) return 0;
     if (m_config.mode == BridgeMode::ODMCL)

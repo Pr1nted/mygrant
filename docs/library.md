@@ -38,7 +38,7 @@ States, in order: `starting`, `connecting`, `waiting_for_game`, `playing`, and
 As a subproject (what Open Doctrines does):
 
 ```cmake
-FetchContent_Declare(mygrant GIT_REPOSITORY https://github.com/Pr1nted/mygrant.git GIT_TAG v0.2.5)
+FetchContent_Declare(mygrant GIT_REPOSITORY https://github.com/Pr1nted/mygrant.git GIT_TAG v0.2.6)
 FetchContent_MakeAvailable(mygrant)
 target_link_libraries(game PRIVATE mygrant_bridge)
 ```
