@@ -38,7 +38,7 @@ States, in order: `starting`, `connecting`, `waiting_for_game`, `playing`, and
 As a subproject (what Open Doctrines does):
 
 ```cmake
-FetchContent_Declare(mygrant GIT_REPOSITORY https://github.com/Pr1nted/mygrant.git GIT_TAG v0.2.4)
+FetchContent_Declare(mygrant GIT_REPOSITORY https://github.com/Pr1nted/mygrant.git GIT_TAG v0.2.5)
 FetchContent_MakeAvailable(mygrant)
 target_link_libraries(game PRIVATE mygrant_bridge)
 ```
@@ -49,6 +49,8 @@ Standalone: `cmake -B build && cmake --build build`, then
 
 Dragoman is taken from the embedding project if it has a `dragoman` target,
 else from a checkout beside this one, else fetched at `MYGRANT_DRAGOMAN_REF`.
+
+On Windows, a program that links the DLL (not the static library) defines `MYGRANT_USING_SHARED` before including the header.
 
 ## Limits
 

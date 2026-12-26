@@ -25,8 +25,10 @@
 #ifdef _WIN32
 #  ifdef MYGRANT_BUILDING_SHARED
 #    define MYGRANT_API __declspec(dllexport)
-#  else
+#  elif defined(MYGRANT_USING_SHARED)
 #    define MYGRANT_API __declspec(dllimport)
+#  else
+#    define MYGRANT_API   /* linking the static library */
 #  endif
 #else
 #  define MYGRANT_API __attribute__((visibility("default")))
