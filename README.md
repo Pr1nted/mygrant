@@ -35,11 +35,40 @@ cmake --build build
 Requires a C++17 compiler. The Fahr compiler is optional — without it, the
 translation core uses C++ fallback implementations.
 
+## Layout
+
+- `src/` bridge, codecs, transports (the `mygrant` static library, `mygrant::bridge`)
+- `fahr/` the translation core in Fahr (C++ fallback when `mfc` is absent)
+- `data/research_lines.json` OD research lines <-> GD5 techs
+- `tools/` `make_gd5_match.py` (a GD5 match from OD data), `play_local.sh`
+  (OD host + bridge + GD5 client), a scripted GD5 client and an OD state probe
+- `third_party/od_net` the WebSocket handshake, copied from OpenDoctrines
+- `tests/` C++ unit tests, protocol tests against fake servers, research map check
+- `docs/mapping.md` what is translated, what is not; `docs/protocols.md` wire facts
+
+## Using it as a library
+
+```
+cmake -B build && cmake --build build
+cmake --install build --prefix /some/prefix   # lib/libmygrant.a, include/mygrant/*.h
+```
+
+Or `add_subdirectory(mygrant)` / FetchContent and link `mygrant::bridge`.
+Dragoman (a sibling checkout, or `-DDRAGOMAN_DIR=`) is optional and enables map
+bundle conversion.
+
+## Tests
+
+```
+ctest --test-dir build
+python3 -I tests/e2e_test.py && python3 -I tests/gdmcl_test.py
+```
+
+`play_local.sh` needs a built OpenDoctrines (`OD_DIR`) and a GD5 checkout (`GD5_DIR`).
+
 ## Status
 
-Design phase. See `docs/design/mygrant-design.md` for the full protocol
-translation spec.
-
+Both directions play a real game turn by turn; see `docs/mapping.md`.
 ## License
 
 MIT

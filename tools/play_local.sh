@@ -2,15 +2,17 @@
 # Start a local cross-play game: OD hosts (host plays Canada), the Mygrant
 # bridge seats a GD5 client as the United States of America.
 #
-#   mygrant/tools/play_local.sh            start everything
-#   mygrant/tools/play_local.sh stop       stop what this script started
+#   tools/play_local.sh            start everything
+#   tools/play_local.sh stop       stop what this script started
 #
 # Logs: /tmp/od_host.log /tmp/bridge_gdmcl.log /tmp/gd5_client.log
 # Needs the converted GD5 map bundle in /tmp/mygrant_gd5_map.
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)                      # this repository
+OD_DIR=${OD_DIR:-$ROOT/../OpenDoctrines}                    # a built OD tree
 GD5_DIR=${GD5_DIR:-$ROOT/../bench-competitors/gd5-release}
 GD5_PY=${GD5_PY:-$ROOT/../bench-competitors/gd5-venv/bin/python3}
+OD_BIN=${OD_BIN:-$OD_DIR/cmake-build-debug/OpenDoctrines.app/Contents/MacOS/OpenDoctrines}
 HOST_COUNTRY=${HOST_COUNTRY:-2}      # OD country id for the OD player: Canada
 GD5_COUNTRY=${GD5_COUNTRY:-USA}      # ISO code for the GD5 player
 
@@ -27,16 +29,16 @@ stop() {
 
 [ "$1" = stop ] && { stop; exit 0; }
 stop; sleep 3
-cd "$ROOT" || exit 1
+cd "$OD_DIR" || exit 1
 
-python3 -I mygrant/tools/make_nation_map.py || exit 1
+python3 -I "$ROOT/tools/make_nation_map.py" || exit 1
 # The GD5 client's world: Dragoman's map plus cores, research and stocks from OD's
 # data. The OD host sends armies and ships itself, so the bundle carries none.
-python3 mygrant/tools/make_gd5_match.py --gd5 "$GD5_DIR" --no-units --out /tmp/mygrant_gd5_match_od || exit 1
+python3 "$ROOT/tools/make_gd5_match.py" --gd5 "$GD5_DIR" --no-units --out /tmp/mygrant_gd5_match_od || exit 1
 export MYGRANT_GD5_MAP_DIR=/tmp/mygrant_gd5_match_od
 
 OD_MP_HOST=27015 OD_MP_COUNTRY=$HOST_COUNTRY OD_MP_WAIT=1 \
-    nohup ./cmake-build-debug/OpenDoctrines.app/Contents/MacOS/OpenDoctrines \
+    nohup "$OD_BIN" \
     > /tmp/od_host.log 2>&1 < /dev/null &
 echo $! >> "$PIDS"
 
@@ -48,7 +50,7 @@ while ! lsof -nP -iTCP:27015 -sTCP:LISTEN >/dev/null 2>&1; do
 done
 sleep 20   # let the world finish loading and the lobby open
 
-MYGRANT_COUNTRY=$GD5_COUNTRY nohup ./mygrant/build/odmcl gdmcl \
+MYGRANT_COUNTRY=$GD5_COUNTRY nohup "$ROOT/build/odmcl" gdmcl \
     --od-host localhost --od-port 27015 > /tmp/bridge_gdmcl.log 2>&1 < /dev/null &
 echo $! >> "$PIDS"
 i=0

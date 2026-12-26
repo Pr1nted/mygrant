@@ -23,7 +23,7 @@ import threading
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BUILD_DIR = os.path.join(SCRIPT_DIR, "..", "build")
-MYGRANT_BIN = os.path.join(BUILD_DIR, "mygrant")
+MYGRANT_BIN = os.path.join(BUILD_DIR, "odmcl")
 
 OD_WS_PORT = 28019    # minimal OD server
 BRIDGE_PORT = 39479    # bridge GD5 TLS listen port
@@ -97,6 +97,9 @@ class OdTestServer:
             "\r\n"
         )
         self.client.sendall(resp.encode())
+        # OD's real server opens with a text challenge; the bridge answers with a ticket.
+        challenge = b'{"nonce":"test","session":"TEST","issuer":"test"}'
+        self.client.sendall(bytes([0x81, len(challenge)]) + challenge)
         return True
 
     def recv_frame(self, timeout=5.0):
@@ -263,82 +266,78 @@ def main():
             fail(f"GD5 TLS connection failed: {e}")
             sys.exit(1)
 
-        # 4. Send GD5 join
-        print("\n[4] Sending GD5 join")
-        gd5_send(gd5_conn, {
-            "version": 1,
-            "type": "join",
-            "payload": {"name": "GD5 Player", "password": ""}
-        })
-        time.sleep(1.0)
-
-        # Check what the OD server received from the bridge
-        opcode, data = od_server.recv_frame(timeout=3.0)
-        if data:
-            msg_type, payload = decode_od_frame(data)
-            print(f"    OD server received: type={msg_type}, {len(payload)} bytes")
-            if msg_type is not None:
-                ok(f"OD server received frame type {msg_type}")
-            else:
-                fail("Could not decode OD frame")
+        # 4. GD5 join, then the OD server seats the bridge and starts turn 1.
+        print("\n[4] GD5 join, OD Welcome + TurnBegin")
+        gd5_send(gd5_conn, {"version": 1, "game_version": "v50", "type": "join",
+                            "session_id": "mygrant-bridge", "request_id": "t1",
+                            "payload": {"name": "GD5 Player", "password": ""}})
+        resp = gd5_recv(gd5_conn, timeout=5.0)
+        if resp and resp.get("type") == "ok":
+            ok("GD5 join answered ok")
         else:
-            print("    OD server received nothing (bridge may handle join internally)")
+            fail(f"GD5 join answer: {resp and resp.get('type')}")
 
-        # Read GD5 join response (bridge may not send one)
-        try:
-            resp = gd5_recv(gd5_conn, timeout=3.0)
-            if resp:
-                print(f"    GD5 join response: {resp.get('type')}")
-                ok(f"GD5 join response received: {resp.get('type')}")
-            else:
-                print("    No GD5 join response (bridge forwards to OD only)")
-        except Exception:
-            print("    No GD5 join response (timeout, expected)")
+        def od_frames(limit=10, timeout=3.0):
+            """Everything the bridge sent upstream, as (opcode, type, payload)."""
+            out = []
+            for _ in range(limit):
+                opcode, data = od_server.recv_frame(timeout=timeout)
+                if not data:
+                    break
+                if opcode == 2 and len(data) >= 6:
+                    mt, pl = decode_od_frame(data)
+                    out.append((opcode, mt, pl))
+                else:
+                    out.append((opcode, None, data))
+            return out
 
-        # 5. Send GD5 chat
-        print("\n[5] Sending GD5 chat")
-        gd5_send(gd5_conn, {
-            "version": 1,
-            "type": "chat",
-            "payload": {"text": "Hello from GD5!"}
-        })
+        up = od_frames()
+        if any(op == 1 and b'"ticket"' in d for op, _, d in up):
+            ok("Bridge answered OD's challenge with a ticket")
+        else:
+            fail("no ticket reached the OD server")
+
+        od_server.send_binary(encode_od_frame(64, struct.pack("<H", 1) + b"\x00" * 8))   # Welcome: peerId 1
+        od_server.send_binary(encode_od_frame(69, struct.pack("<I", 1)))                  # TurnBegin 1
+        turn_seen = None
+        for _ in range(12):
+            m = gd5_recv(gd5_conn, timeout=3.0)
+            if not m:
+                break
+            s = json.dumps(m)
+            if '"turn": 2' in s and '"TURN"' in s:
+                turn_seen = 2
+                break
+        if turn_seen == 2:
+            ok("TurnBegin 1 reached the GD5 client as turn 2 (GD5 turn = OD turn + 1)")
+        else:
+            fail("GD5 client never saw turn 2")
+
+        # 5. GD5 chat
+        print("\n[5] GD5 chat -> OD Chat")
+        gd5_send(gd5_conn, {"version": 1, "game_version": "v50", "type": "chat", "session_id": "mygrant-bridge",
+                            "request_id": "t2", "payload": {"text": "Hello from GD5!"}})
         time.sleep(0.5)
-
-        opcode, data = od_server.recv_frame(timeout=3.0)
-        if data:
-            msg_type, payload = decode_od_frame(data)
-            if msg_type == 4:
-                ok(f"OD server received Chat (type 4)")
-            else:
-                print(f"    OD server received type {msg_type} (expected 4)")
+        up = od_frames()
+        if any(mt == 4 for _, mt, _ in up):
+            ok("OD server received Chat (type 4)")
         else:
-            print("    OD server received nothing from chat")
+            print("    no Chat upstream (bridge may not forward chat)")
 
-        # 6. Send GD5 submit with orders
-        print("\n[6] Sending GD5 submit with orders")
-        gd5_send(gd5_conn, {
-            "version": 1,
-            "type": "submit",
-            "payload": {
-                "orders": [
-                    {"type": "move", "source": 10, "target": 11, "amount": 50},
-                    {"type": "build", "province": 20, "building": "factory",
-                     "level": 8},
-                ]
-            }
-        })
+        # 6. A draft and a submit on turn 2 become OD Orders (2) and Ready (3) for OD turn 1.
+        print("\n[6] GD5 sync_draft + submit -> OD Ready")
+        gd5_send(gd5_conn, {"version": 1, "game_version": "v50", "type": "sync_draft", "session_id": "mygrant-bridge",
+                            "request_id": "t3", "payload": {"turn": 2, "commands": []}})
+        time.sleep(0.5)
+        gd5_send(gd5_conn, {"version": 1, "game_version": "v50", "type": "submit", "session_id": "mygrant-bridge",
+                            "request_id": "t4", "payload": {"turn": 2}})
         time.sleep(1.0)
-
-        opcode, data = od_server.recv_frame(timeout=3.0)
-        if data:
-            msg_type, payload = decode_od_frame(data)
-            if msg_type == 2:
-                order_json = payload.decode("utf-8", errors="replace")
-                ok(f"OD server received Orders (type 2): {order_json[:80]}...")
-            else:
-                fail(f"Expected Orders (type 2), got type {msg_type}")
+        up = od_frames()
+        kinds = [mt for _, mt, _ in up]
+        if 3 in kinds:
+            ok(f"submit reached OD as Ready (3); frames: {kinds}")
         else:
-            fail("OD server received nothing from submit")
+            fail(f"expected OD Ready (3), got {kinds}")
 
         # 7. Check bridge logs
         print("\n[7] Checking bridge logs")

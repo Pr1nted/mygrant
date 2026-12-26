@@ -73,15 +73,15 @@ add_library(mygrant_bridge STATIC
     src/bridge.cpp
     src/transport_gd5.cpp
     src/transport_ws.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../src/net/WsHandshake.cpp
+    third_party/od_net/WsHandshake.cpp
 )
 target_include_directories(mygrant_bridge PUBLIC src/)
-target_include_directories(mygrant_bridge PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src/net/)
+target_include_directories(mygrant_bridge PRIVATE third_party/od_net)
 if(MBEDTLS_INCLUDE_DIRS)
     target_include_directories(mygrant_bridge PRIVATE ${MBEDTLS_INCLUDE_DIRS})
 endif()
 # Dragoman — map format converter (optional; enables map bundle translation).
-set(DRAGOMAN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../dragoman" CACHE PATH
+set(DRAGOMAN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../dragoman" CACHE PATH
     "Path to Dragoman source tree (sibling checkout)")
 if(EXISTS "${DRAGOMAN_DIR}/include/dragoman/dragoman.h")
     message(STATUS "Dragoman found at ${DRAGOMAN_DIR}")
@@ -104,6 +104,16 @@ else()
 endif()
 
 target_link_libraries(mygrant_bridge PUBLIC ${MBEDTLS_LIBRARIES})
+set_target_properties(mygrant_bridge PROPERTIES OUTPUT_NAME mygrant POSITION_INDEPENDENT_CODE ON)
+add_library(mygrant::bridge ALIAS mygrant_bridge)
+
+# The library a game links: libmygrant.a plus the public headers.
+#   cmake --install build --prefix <dir>   ->  <dir>/lib/libmygrant.a, <dir>/include/mygrant/*.h
+include(GNUInstallDirs)
+install(TARGETS mygrant_bridge ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES src/bridge.h src/od_codec.h src/gd5_codec.h src/transport.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/mygrant)
+install(FILES data/research_lines.json DESTINATION ${CMAKE_INSTALL_DATADIR}/mygrant)
 # Winsock on Windows.
 if(WIN32)
     target_link_libraries(mygrant_bridge PUBLIC ws2_32)
@@ -146,3 +156,9 @@ add_executable(mygrant_od_test
 )
 target_link_libraries(mygrant_od_test PRIVATE mygrant_bridge)
 add_test(NAME mygrant_od COMMAND mygrant_od_test)
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME mygrant_research_map
+             COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/research_map_test.py)
+endif()

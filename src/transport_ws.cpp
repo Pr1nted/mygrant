@@ -1,6 +1,6 @@
 #include "transport.h"
 #include "transport_platform.h"
-#include "../../src/net/WsHandshake.h"
+#include "WsHandshake.h"
 #include <cstdio>
 #include <cstring>
 

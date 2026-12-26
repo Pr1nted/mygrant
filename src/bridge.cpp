@@ -3375,6 +3375,10 @@ static int runGdmcl(const BridgeConfig& cfg) {
             "\"phase\":\"TURN\",\"turn\":" + std::to_string(gd5TurnNum) + ","
             "\"game_state\":" + envelope + "}}";
         gd5Server.sendFrame(gd5Frame("ok", statePayload));
+        // MYGRANT_DUMP_GD5: append every state sent to the GD5 client, one JSON per line.
+        if (const char* dump = std::getenv("MYGRANT_DUMP_GD5")) {
+            if (FILE* df = std::fopen(dump, "ab")) { std::fwrite(statePayload.data(), 1, statePayload.size(), df); std::fputc('\n', df); std::fclose(df); }
+        }
         size_t withUnits = 0;
         for (auto& [pid, body] : bodies) if (body.find("\"units\"") != std::string::npos) withUnits++;
         std::printf("[GDMCL]   state -> GD5: %zu provinces changed, %zu with units\n", bodies.size(), withUnits);
