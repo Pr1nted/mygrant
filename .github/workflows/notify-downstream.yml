@@ -1,0 +1,19 @@
+# When a release tag is pushed, tell Open Doctrines so its "Bump Mygrant"
+# workflow opens a pull request that moves the pin. Needs a secret
+# DOWNSTREAM_TOKEN (a token allowed to dispatch on Pr1nted/Open-Doctrines);
+# without it the job does nothing and OD's weekly check finds the tag instead.
+name: Notify downstream
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.DOWNSTREAM_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "no DOWNSTREAM_TOKEN; skipping"; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/Pr1nted/Open-Doctrines/dispatches \
+            -d '{"event_type":"mygrant-release"}'
