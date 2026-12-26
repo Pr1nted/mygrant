@@ -1827,7 +1827,8 @@ static std::string convertGd5BundleToOdmap(const std::string& bundleJson,
     dg_options_defaults(&opts);
     dg_report* report = nullptr;
 
-    int rc = dg_convert(tmpBase.c_str(), odmapPath.c_str(),
+    const std::string tmpBaseStr = tmpBase.string();   // a path's c_str() is wchar_t on Windows
+    int rc = dg_convert(tmpBaseStr.c_str(), odmapPath.c_str(),
                         DG_FORMAT_ODMAP, &opts, &report);
 
     if (report) {
@@ -3606,8 +3607,9 @@ static int runGdmcl(const BridgeConfig& cfg) {
                                 dg_options opts;
                                 dg_options_defaults(&opts);
                                 dg_report* report = nullptr;
+                                const std::string tmpOutStr = tmpOut.string();
                                 int rc = dg_convert(odmapPath.c_str(),
-                                                    tmpOut.c_str(),
+                                                    tmpOutStr.c_str(),
                                                     DG_FORMAT_GD5, &opts, &report);
                                 if (report) {
                                     for (int i = 0; i < dg_report_count(report) && i < 5; i++)
@@ -3843,7 +3845,7 @@ static int runGdmcl(const BridgeConfig& cfg) {
 
 int Bridge::run() {
     std::printf("Mygrant bridge v%s starting in %s mode\n",
-        "0.2.2", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
+        "0.2.3", m_config.mode == BridgeMode::ODMCL ? "ODMCL" : "GDMCL");
 
     if (translateOnly() || translateGd5Only()) return 0;
     if (m_config.mode == BridgeMode::ODMCL)
