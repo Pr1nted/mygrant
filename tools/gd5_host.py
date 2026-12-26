@@ -6,7 +6,7 @@ server on a converted match, the host seated and submitting empty drafts.
 
 Run it with GD5's own interpreter (it imports GD5). Writes the invite to
 --invite-file, and after every turn one JSON line to --dump: the turn, each
-nation's research queue and the units standing in the --province ids.
+nation's research queue and the units standing in the --province ids, and the province of every od-ship-*.
 """
 import argparse, base64, json, os, sys, tempfile, time
 
@@ -44,10 +44,13 @@ sess.select_country(sess.host_id, args.country); sess.set_ready(sess.host_id, Tr
 print("host seated as", args.country, flush=True)
 
 def snapshot(turn):
-    out = {"turn": turn, "research": {}, "units": {}}
+    out = {"turn": turn, "research": {}, "units": {}, "ships": {}}
     for name, n in m.nation_data.items():
         q = n.get("research_queue") or []
         if q: out["research"][name] = [e.get("tech_name") for e in q]
+    for v in m.map_data.values():
+        for u in v.get("units", []):
+            if str(u.get("unit_id", "")).startswith("od-ship-"): out["ships"][u["unit_id"]] = v.get("id")
     ids = set(args.province)
     for v in m.map_data.values():
         if v.get("id") in ids:

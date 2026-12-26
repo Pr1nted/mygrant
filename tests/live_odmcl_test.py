@@ -31,7 +31,7 @@ GD5_PY = os.environ.get("GD5_PY", os.path.join(os.path.dirname(GD5), "gd5-venv",
 BIN = os.path.join(ROOT, "build", "odmcl")
 PROVINCE = 833          # a United States province with industry on OD's standard map
 HOST_PORT, BRIDGE_PORT = 38581, 28581
-TURNS = 4
+TURNS = 7
 
 missing = [p for p in (GD5, OD, DRAGOMAN, BIN) if not os.path.exists(p)]
 if missing:
@@ -68,12 +68,36 @@ def main():
     run([sys.executable, "-I", os.path.join(ROOT, "tools", "make_gd5_match.py"), "--odmap", odmap,
          "--bundle", raw, "--gd5", GD5, "--out", match, "--tables", tables])
 
+    keys = json.load(open(os.path.join(tables, "mygrant_id_to_key.json")))
+    mp = json.load(open(os.path.join(match, "map_data.json")))
+    dest = [n for n in mp[keys[str(PROVINCE)]]["neighbors"]
+            if mp.get(keys.get(str(n), ""), {}).get("owner") == "United States of America"][0]
+    # One of the USA's ships, and a neighbouring sea to send it to (by that sea's centre).
+    SEA = ("ocean", "coastal_sea")
+    centres = {}
+    for line in open(os.path.join(tables, "mygrant_prov_center.txt")):
+        f = line.split()
+        if len(f) >= 3: centres[int(f[0])] = (float(f[1]), float(f[2]))
+    # OD's index for a ship is the number in its od-ship-<n> tag.
+    ship_idx, ship_uid, ship_prov, ship_dest = None, None, None, None
+    seat_ships = []
+    pvs = json.load(open(os.path.join(match, "meta.json")))["provinces"]
+    for pk in sorted(pvs, key=lambda k: mp[k]["id"]):
+        for u in pvs[pk].get("units", []):
+            if u.get("naval_unit") and "United States" in u.get("owner", ""):
+                seat_ships.append((pk, u))
+    for n, (pk, u) in enumerate(seat_ships):
+        seas = [x for x in mp[pk]["neighbors"] if mp.get(keys.get(str(x), ""), {}).get("terrain") in SEA and x in centres]
+        if seas and mp[pk]["terrain"] in SEA and str(u.get("unit_id", "")).startswith("od-ship-"):
+            ship_idx, ship_uid, ship_prov, ship_dest = int(u["unit_id"][8:]), u["unit_id"], mp[pk]["id"], seas[0]
+            break
+    if ship_idx is None: print("no USA ship in a sea with a sea neighbour"); return 1
     print("[2] GD5 host (headless) on port %d" % HOST_PORT)
     dump, invite = os.path.join(work, "dump.jsonl"), os.path.join(work, "invite")
     host_log = open(os.path.join(work, "host.log"), "w")
     procs.append(subprocess.Popen([GD5_PY, "-u", os.path.join(ROOT, "tools", "gd5_host.py"), "--gd5", GD5,
         "--bundle", match, "--port", str(HOST_PORT), "--invite-file", invite, "--dump", dump,
-        "--province", str(PROVINCE)], stdout=host_log, stderr=subprocess.STDOUT))
+        "--province", str(PROVINCE), "--province", str(dest)], stdout=host_log, stderr=subprocess.STDOUT))
     for _ in range(180):
         if os.path.exists(invite): break
         time.sleep(1)
@@ -94,7 +118,10 @@ def main():
         if data: break
     check(op == 1 and data and b"nonce" in data, "OD handshake: challenge received")
     ws_send_text(sock, '{"ticket":"live-test","protocol":2,"caps":"","mods":""}')
+    # The recruit stands in GD5 a few turns after the order; the move follows it.
     plan = {
+        4: {"pendingShipMoveOrders": [{"shipIndex": ship_idx, "destLon": centres[ship_dest][0], "destLat": centres[ship_dest][1]}],
+            "pendingMoveOrders": [{"fromProvince": PROVINCE, "toProvince": dest, "pct": 100, "countryId": 5, "troopType": -1}]},
         0: {"research": [{"node": "ind_res", "share": 50, "auto": False}],
             "pendingRecruitments": [{"provinceId": PROVINCE, "count": 1000, "turnsRemaining": 1, "troopType": 0}]},
     }
@@ -123,9 +150,20 @@ def main():
     queued = any("resource_refining" in r["research"].get("United States of America", []) for r in rows)
     check(queued, "USA's research queue held resource_refining after the OD research pick")
     def usa(r): return [u for u in r["units"].get(str(PROVINCE), []) if u["owner"] == "United States of America"]
+    def usa_at(r, prov): return [u for u in r["units"].get(str(prov), []) if u["owner"] == "United States of America"]
+    # Armies of the USA already standing in the destination merge or sit beside the arrival,
+    # so look at the source emptying and the destination holding more than it did.
     if rows:
-        first, last = len(usa(rows[0])), len(usa(rows[-1]))
-        check(last > first, "province %d: USA units %d -> %d after the OD recruit order" % (PROVINCE, first, last))
+        src_hist = [len(usa_at(r, PROVINCE)) for r in rows]
+        dst_hist = [len(usa_at(r, dest)) for r in rows]
+        peak = max(src_hist)
+        check(peak >= 1, "province %d held a USA unit after the recruit (per turn %s)" % (PROVINCE, src_hist))
+        after = src_hist.index(peak) if peak else 0
+        check(src_hist[-1] < peak and dst_hist[-1] > dst_hist[after],
+              "the OD move order reached GD5: province %d %s, province %d %s" % (PROVINCE, src_hist, dest, dst_hist))
+    ship_at = [r["ships"].get(ship_uid) for r in rows]
+    check(ship_at and ship_at[0] == ship_prov and ship_at[-1] != ship_prov,
+          "the OD ship order reached GD5: %s left province %s (per turn %s)" % (ship_uid, ship_prov, ship_at))
     log = open(blog.name).read()
     check("refused" not in log and "was refused" not in log, "no order refused by GD5 (bridge log: %s)" % blog.name)
     return 1 if failures else 0

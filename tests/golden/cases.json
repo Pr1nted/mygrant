@@ -866,5 +866,59 @@
    ]
   },
   "notes_contain": []
+ },
+ {
+  "name": "ship_move_ignores_other_nations_ships",
+  "direction": "od_to_gd5",
+  "input": {
+   "pendingShipMoveOrders": [
+    {
+     "shipIndex": 0,
+     "destLon": 135.0,
+     "destLat": -60.0
+    }
+   ]
+  },
+  "mirror": {
+   "provinces": {
+    "(4, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "Canada",
+       "unit_id": "a1b2c3",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    },
+    "(8, 0, 0)": {
+     "units": [
+      {
+       "type": "Destroyer I",
+       "owner": "United States of America",
+       "unit_id": "od-ship-0",
+       "naval_unit": true,
+       "health": 2400.0
+      }
+     ]
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "unit_order",
+    "province_id": 8,
+    "unit_index": 0,
+    "unit_id": "od-ship-0",
+    "order": {
+     "type": "MOVE",
+     "path": [
+      12
+     ]
+    }
+   }
+  ],
+  "notes_contain": []
  }
 ]

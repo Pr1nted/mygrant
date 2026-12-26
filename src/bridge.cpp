@@ -806,13 +806,15 @@ static std::string odOrdersToGd5Json(const std::string& odJson, const fahr::IdMa
         if (!u.id.empty()) o += ",\"unit_id\":\"" + u.id + "\"";
         append(o + ",\"order\":" + order + "}");
     };
-    // The i-th ship OD speaks of is the i-th naval unit this seat holds, in
-    // province order (the same order the other direction numbers them).
+    // The ship OD speaks of by index n is the naval unit tagged "od-ship-<n>": that
+    // index is what the bridge numbered it with when it sent the fleet to OD.
+    // (Counting naval units in the mirror picked other nations' ships, which GD5
+    // refuses to take orders for.)
     auto nthShip = [&](int64_t n, int64_t& gp, size_t& idx) -> const MirrorUnit* {
-        int64_t k = 0;
+        const std::string want = "od-ship-" + std::to_string(n);
         for (auto& [pid, units] : g_mirror)
             for (size_t i = 0; i < units.size(); i++)
-                if (units[i].naval) { if (k++ == n) { gp = pid; idx = i; return &units[i]; } }
+                if (units[i].naval && units[i].id == want) { gp = pid; idx = i; return &units[i]; }
         return nullptr;
     };
 
@@ -933,7 +935,7 @@ static std::string odOrdersToGd5Json(const std::string& odJson, const fahr::IdMa
         if (!done) note("Artillery order skipped: no artillery known in that province.");
     }
 
-    // Ships: OD index n is this seat's n-th naval unit.
+    // Ships: OD's index n is the unit tagged od-ship-<n>.
     for (auto& obj : splitJsonObjects(jsonArray(odJson, "pendingShipMoveOrders"))) {
         int64_t gp = 0; size_t idx = 0;
         const MirrorUnit* u = nthShip(jsonInt(obj, "shipIndex"), gp, idx);

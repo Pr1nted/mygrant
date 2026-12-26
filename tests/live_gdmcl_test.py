@@ -27,6 +27,7 @@ BIN = os.path.join(ROOT, "build", "odmcl")
 SERVER, CLIENT = os.path.join(OD_BUILD, "OpenDoctrinesServer"), os.path.join(OD_BUILD, "CampaignClient")
 ISSUER_JS = os.path.join(OD, "tests", "mock_issuer.mjs")
 PROVINCE = 833
+TURNS = 8
 CANADA = 2
 
 need = [GD5, OD, SERVER, CLIENT, ISSUER_JS, DRAGOMAN, BIN]
@@ -68,6 +69,9 @@ def set_config(path, **kv):
                 hit += 1
         if hit != 1: raise SystemExit("no single setting %s in %s" % (k, path))
     open(path, "w").write("\n".join(lines))
+
+def hexof(s):
+    return s.encode().hex()
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -112,10 +116,10 @@ def main():
     open(os.path.join(data, "account.json"), "w").write('{"issuer": "%s", "token": "dev-host"}\n' % issuer)
     cfg, port = os.path.join(work, "server.json"), free_port()
     subprocess.run([SERVER, "--write-config", "--config", cfg, "--data", data], capture_output=True)
-    set_config(cfg, map="map", port=port, tunnel="off", **{"turn-seconds": 30, "auto.start-at-players": 2,
+    set_config(cfg, map="map", port=port, tunnel="off", **{"turn-seconds": 15, "auto.start-at-players": 2,
                                                           "auto.start-min-players": 2})
     slog = os.path.join(work, "server.log")
-    spawn([SERVER, "--config", cfg, "--data", data], slog)
+    spawn([SERVER, "--config", cfg, "--data", data], slog, dict(os.environ, OD_BOAT_TRACE="1"))
     if not wait_for(slog, "session open", 180): print("server never opened a session; see", slog); return 1
 
     print("[3] OD player takes Canada")
@@ -138,42 +142,53 @@ def main():
     btxt = open(blog).read()
     check("bridge-local" not in btxt, "the bridge sent a minted ticket, not the unchecked one")
 
-    print("[5] scripted GD5 client: recruit in %d on its first turn" % PROVINCE)
-    plan = os.path.join(work, "plan.json")
-    cmds = [{"type": "province_queue", "province_id": PROVINCE, "queue": "unit_queue",
-             "items": [{"unit_type": "Supported Rifle Infantry III"}]}]
-    json.dump({"2": cmds}, open(plan, "w"))
-    frames = os.path.join(work, "frames.jsonl")
-    cenv = dict(os.environ, MYGRANT_CLIENT_FRAMES=frames)
+    print("[5] scripted GD5 client: recruit and a research pick, then move the recruit")
+    keys = json.load(open(os.path.join(tables, "mygrant_id_to_key.json")))
+    key = keys.get(str(PROVINCE))
+    mp = json.load(open(os.path.join(match, "map_data.json")))
+    dest = [n for n in mp[key]["neighbors"] if mp.get(keys.get(str(n), ""), {}).get("owner") == "United States of America"][0]
     glog = os.path.join(work, "gd5client.log")
-    gp = spawn([sys.executable, "-u", os.path.join(ROOT, "tools", "gd5_scripted_client.py"), str(bport), plan, "3"], glog, cenv)
-    for _ in range(300):
+    gp = spawn([sys.executable, "-u", os.path.join(ROOT, "tools", "gd5_mover_client.py"), str(bport),
+                str(PROVINCE), str(dest), key, str(TURNS), keys[str(dest)], os.path.join(match, "map_data.json")], glog)
+    odorders = os.path.join(data, "saves", "Dedicated.odsv.odorders")
+    saw_research = False
+    for _ in range(TURNS * 60):
         if gp.poll() is not None: break
+        if not saw_research and os.path.exists(odorders):
+            saw_research = hexof('ind_res') in open(odorders, errors="replace").read()
         time.sleep(1)
     gtxt = open(glog).read()
     check("joined, USA, ready" in gtxt, "GD5 client joined and took the United States")
-    check("sending 1 commands" in gtxt, "GD5 client sent its recruit order on its first turn")
-    check("finished 3" in gtxt, "GD5 client played 3 turns on the OD server")
+    check("sending 2 commands" in gtxt, "GD5 client sent its recruit and research orders on its first turn")
+    check("finished %d" % TURNS in gtxt, "GD5 client played %d turns on the OD server" % TURNS)
     check("TURN 2" in open(clog).read(), "the OD server resolved a turn and Canada saw turn 2")
+    check(saw_research, "the OD server received the research pick (ind_res) in the seat's submitted orders")
 
-    print("[6] what the OD server did with it")
-    keys = json.load(open(os.path.join(tables, "mygrant_id_to_key.json")))
-    key = keys.get(str(PROVINCE))
-    # The first frame is GD5's own starting world (air units only here); every
-    # later one carries the ground armies OD sent. A recruit that the OD server
-    # resolved shows up as infantry in the province.
-    counts = []
-    for line in open(frames):
-        hits = []
-        if key: find_key(json.loads(line), key, hits)
-        for h in hits:
-            if isinstance(h, dict):
-                counts.append(sum(1 for u in h.get("units", [])
-                                  if "Infantry" in str(u.get("type", "")) and "United States" in str(u.get("owner", ""))))
-    check(bool(counts), "state frames carried province %d (key %s)" % (PROVINCE, key))
-    check(bool(counts) and counts[0] == 0 and max(counts) >= 1,
-          "province %d: USA infantry %s before, %s after the OD server resolved the recruit" % (
-              PROVINCE, counts[0] if counts else "?", max(counts) if counts else "?"))
+    print("[6] what the OD server did with the orders")
+    def field(line, name):
+        for tok in line.split():
+            if tok.startswith(name + "="): return int(tok.split("=")[1])
+        return 0
+    pos = [l for l in gtxt.split("\n") if l.startswith("POS frame")]
+    mv = [l for l in gtxt.split("\n") if l.startswith("POS at-move")]
+    check(any(field(l, "src") >= 1 for l in pos), "province %d: the recruited infantry appeared once the OD server resolved the turn" % PROVINCE)
+    check(bool(mv) and "MOVE sent" in gtxt, "the GD5 client ordered the recruit on to province %d" % dest)
+    sh = [l for l in gtxt.split("\n") if l.startswith("SPOS ")]
+    sent_ship = [l for l in gtxt.split("\n") if l.startswith("SHIP sent")]
+    check(bool(sent_ship), "the GD5 client ordered one of OD's ships (unit_order MOVE with its od-ship id) to a neighbouring sea")
+    if sent_ship:
+        start = [l for l in sh if l.startswith("SPOS at-move")][0].split("at=")[1]
+        seen = [l.split("at=")[1] for l in sh if l.startswith("SPOS frame")]
+        check(any(a != start and a != "-" for a in seen),
+              "the OD server sailed it: the ship left %s for %s" % (start, [a for a in seen if a != start][:1] or "nowhere"))
+    if mv:
+        s0, d0 = field(mv[0], "src"), field(mv[0], "dst")
+        mt = int(mv[0].split("turn=")[1].split()[0])
+        later = [l for l in pos if int(l.split("turn=")[1].split()[0]) > mt]
+        # Armies merge on arrival, so a destination that already held one stays at one.
+        check(any(field(l, "dst") >= max(d0, 1) and field(l, "src") < s0 for l in later),
+              "the OD server moved it: province %d %d -> %d USA infantry, province %d %d -> %d" % (
+                  PROVINCE, s0, min([field(l, "src") for l in later] or [s0]), dest, d0, max([field(l, "dst") for l in later] or [d0])))
     return 1 if failures else 0
 
 if __name__ == "__main__":
