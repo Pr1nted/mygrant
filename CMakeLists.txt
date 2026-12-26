@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(mygrant VERSION 0.2.1 LANGUAGES CXX)
+project(mygrant VERSION 0.2.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -155,7 +155,15 @@ endif()
 
 # The same library as a shared object, for hosts that load it at run time
 # (Greater Diplomacy 5 is Python: bindings/python/mygrant.py uses ctypes).
-option(MYGRANT_BUILD_SHARED "Build libmygrant as a shared library (for ctypes and other FFI)" ON)
+# Off when a game embeds Mygrant (it links the static library); on standalone.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.21 AND PROJECT_IS_TOP_LEVEL)
+    set(_mg_shared_default ON)
+elseif(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(_mg_shared_default ON)
+else()
+    set(_mg_shared_default OFF)
+endif()
+option(MYGRANT_BUILD_SHARED "Build libmygrant as a shared library (for ctypes and other FFI)" ${_mg_shared_default})
 if(MYGRANT_BUILD_SHARED)
     add_library(mygrant_shared SHARED
         src/od_codec.cpp src/gd5_codec.cpp src/fahr_ffi.cpp src/bridge.cpp src/session.cpp
@@ -182,7 +190,10 @@ if(MYGRANT_BUILD_SHARED)
     if(WIN32)
         target_link_libraries(mygrant_shared PUBLIC ws2_32)
     endif()
-    set_target_properties(mygrant_shared PROPERTIES OUTPUT_NAME mygrant CXX_VISIBILITY_PRESET hidden)
+    # ARCHIVE_OUTPUT_NAME: on Windows the DLL's import library would otherwise be
+    # mygrant.lib, the static library's name.
+    set_target_properties(mygrant_shared PROPERTIES OUTPUT_NAME mygrant ARCHIVE_OUTPUT_NAME mygrant_import
+                          CXX_VISIBILITY_PRESET hidden)
     add_library(mygrant::shared ALIAS mygrant_shared)
     install(TARGETS mygrant_shared LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
