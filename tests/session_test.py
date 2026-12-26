@@ -46,7 +46,7 @@ def start_gd5_host():
 def main():
     if not mygrant.available():
         print("libmygrant not built (cmake --build build); skipped"); return 77
-    check(mygrant.version() == "0.2.0", "version %s" % mygrant.version())
+    check(mygrant.version() == "0.2.1", "version %s" % mygrant.version())
 
     # bad calls fail with a reason instead of crashing
     for cfg, what in (({"mode": "nonsense"}, "unknown mode"), ({"mode": "join_gd5"}, "join_gd5 without an invite"),

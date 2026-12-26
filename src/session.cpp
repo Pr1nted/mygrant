@@ -159,7 +159,7 @@ struct mygrant_session {
 
 extern "C" {
 
-const char* mygrant_version(void) { return "0.2.0"; }
+const char* mygrant_version(void) { return "0.2.1"; }
 int mygrant_abi(void) { return MYGRANT_ABI; }
 
 int mygrant_prepare(const char* config_json, char** err_out) {
