@@ -16,7 +16,7 @@ on the fly:
   little-endian, `u16 type | u32 len | payload`)
 - **GD5 codec** (C++/Python) — encodes/decodes GD5 JSON frames (TLS TCP,
   big-endian length prefix, JSON envelope)
-- **Transport glue** (C++) — WebSocket ↔ TLS TCP termination
+- **Transport glue** (C++) — WebSocket <-> TLS TCP termination
 
 ## Usage
 
