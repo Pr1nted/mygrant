@@ -2146,7 +2146,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
     uint16_t playerCid = 0;
     std::string playerName = "[OD] " + cfg.player_name;
     uint32_t gd5Turn = 0;
-    std::string gd5StateJson, gd5Player;
+    std::string gd5StateJson, gd5Player, gd5ReconnectToken;
     {
         auto joinFrame = [&]() {
             return odmclFrame("join", gd5Session,
@@ -2188,6 +2188,7 @@ static int runOdmcl(const BridgeConfig& cfg) {
             const std::string dispName = jsonStr(resp, "display_name");
             if (!dispName.empty()) playerName = dispName;
             gd5Player = jsonStr(resp, "player_id");
+            gd5ReconnectToken = jsonStr(resp, "reconnect_token");
             gd5Turn = (uint32_t)jsonInt(resp, "turn");
             if (const std::string st = jsonObj(resp, "state"); !st.empty()) gd5StateJson = st;
         }
@@ -2269,7 +2270,31 @@ static int runOdmcl(const BridgeConfig& cfg) {
         while (running.load()) {
             std::string json = gd5.recvFrame();
             if (json.empty()) {
+                // A GD5 host can drop one connection and keep the match (its own
+                // turn processing can throw in the thread that serves us). Take the
+                // seat back with the reconnect token before giving up.
                 std::printf("[ODMCL] GD5 connection closed\n");
+                bool back = false;
+                for (int attempt = 1; attempt <= 5 && running.load() && !gd5ReconnectToken.empty() && !back; attempt++) {
+                    std::this_thread::sleep_for(std::chrono::seconds(2));
+                    std::printf("[ODMCL] Reconnecting to GD5 (attempt %d)...\n", attempt);
+                    gd5.close();
+                    if (!gd5.connect(gd5Host, gd5Port, gd5Fingerprint)) continue;
+                    const std::string rid = odmclReq();
+                    odmclSend(gd5, odmclFrame("reconnect", gd5Session,
+                              "{\"reconnect_token\":\"" + odmclEsc(gd5ReconnectToken) + "\"}", rid));
+                    for (int i = 0; i < 50 && !back; i++) {
+                        std::string f = gd5.recvFrame();
+                        if (f.empty()) break;
+                        if (jsonStr(f, "request_id") == rid) back = jsonStr(f, "type") == "ok";
+                        if (jsonStr(f, "request_id") == rid) break;
+                    }
+                }
+                if (back) {
+                    std::printf("[ODMCL] Reconnected to GD5\n");
+                    odmclTell("Reconnected to the GD5 host after a dropped connection.");
+                    continue;
+                }
                 running.store(false);
                 break;
             }
